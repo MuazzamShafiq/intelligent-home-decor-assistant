@@ -18,6 +18,7 @@
 .workspace {
   padding: 16px;
 }
+/* [Room segmentation] Use the same preview area for the source image and its segmentation overlay. */
 .preview {
   display: grid;
   place-items: center;
@@ -176,6 +177,7 @@
     transform: rotate(360deg);
   }
 }
+/* [UI design] Stack the image and action panel when there is no room for two columns. */
 @media (max-width: 820px) {
   .page {
     padding-top: 14px;

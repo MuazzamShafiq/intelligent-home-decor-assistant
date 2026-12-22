@@ -1,6 +1,7 @@
 import type { CatalogEntry, Finish } from './types';
 
 /**
+ * [Colors and materials] Finish IDs connect swatches to stored choices and materials in the 3D renderer.
  * Starter material library. Colours are sRGB; the renderer converts them.
  * Urdu names are first drafts and should be checked with a native reader.
  */
@@ -37,6 +38,7 @@ export const WALL_PAINTS = ['paint-offwhite', 'paint-beige', 'paint-sage', 'pain
 export const FLOOR_FINISHES = ['floor-marble', 'floor-terrazzo', 'floor-wood'];
 
 /**
+ * [Furniture catalog] Physical dimensions here drive both the visible model and its collision footprint.
  * Starter furniture. Sizes are typical Pakistani market sizes in metres
  * (width × depth × height) and should be checked against real pieces.
  */
@@ -61,6 +63,7 @@ export const CATALOG: CatalogEntry[] = [
   { id: 'rug', name: 'Rug', nameUr: 'قالین', category: 'rug', style: 'traditional', width: 2.4, depth: 1.7, height: 0.01, finishes: FABRICS, defaultFinish: 'velvet-maroon', flat: true },
 ];
 
+// [Furniture catalog] Expand collections and sizes so each variation can be saved by a single stable ID.
 // Three joinery families, with metric sizes for compact flats through larger drawing rooms.
 // IDs are stable across language switches, exports, and preference sorting.
 const collections = [
@@ -99,6 +102,7 @@ for (const [base, label, ur, widths, depth, height] of ranges) {
 const catalogById = new Map(CATALOG.map((e) => [e.id, e]));
 const finishById = new Map(FINISHES.map((f) => [f.id, f]));
 
+// [Furniture catalog] Resolve a saved catalogId when drawing or checking a layout. Unknown IDs fail here.
 export function getEntry(id: string): CatalogEntry {
   const e = catalogById.get(id);
   if (!e) throw new Error(`Unknown catalogue entry: ${id}`);

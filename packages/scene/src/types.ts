@@ -12,7 +12,7 @@ export interface Vec2 {
 
 export type OpeningKind = 'door' | 'window';
 
-/** A door or window cut into one wall. */
+/** [Doors and windows] A wall index and offset locate an opening even when the whole room moves. */
 export interface Opening {
   id: string;
   kind: OpeningKind;
@@ -26,6 +26,7 @@ export interface Opening {
   sill: number;
 }
 
+// [Room geometry] Floor vertices define wall order. Height turns the footprint into a 3D enclosure.
 export interface Room {
   /**
    * Floor outline. Stored with positive signed area in (x, z), so the room's
@@ -64,6 +65,7 @@ export interface Finish {
   roughness: number;
 }
 
+// [Furniture catalog] This reusable definition supplies dimensions for every copy of a model.
 export interface CatalogEntry {
   profile?: 'slat' | 'panel' | 'arch';
   id: string;
@@ -98,6 +100,7 @@ export interface PlacedItem {
   fabric?: string;
 }
 
+// [Project data] Project is the saved unit passed between the editor, storage, sharing and rendering.
 export interface Project {
   id: string;
   name: string;
@@ -111,7 +114,10 @@ export interface Project {
   cloud?: { id: string; shareToken: string; shareEnabled: boolean };
 }
 
-/** A client's comment pinned to a point in the design. */
+/**
+ * [Pinned comments] A 3D point anchors feedback in the scene, with an optional item ID for furniture-specific
+ * notes.
+ */
 export interface PinComment {
   id: string;
   author: string;
@@ -125,6 +131,8 @@ export type IssueSeverity = 'error' | 'warning';
 
 export type IssueCode = 'overlap' | 'outside-room' | 'blocks-door' | 'blocks-window' | 'narrow-walkway';
 
+// [Collision detection] Structured issues let the interface highlight affected pieces and translate the
+// explanation.
 export interface Issue {
   severity: IssueSeverity;
   code: IssueCode;

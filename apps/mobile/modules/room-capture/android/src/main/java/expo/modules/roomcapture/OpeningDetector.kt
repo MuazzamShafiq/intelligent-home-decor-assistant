@@ -15,6 +15,7 @@ internal class OpeningDetector {
     var hits = 1
     var last = 0
     val door get() = bottom <= 4
+    // [Opening detection] Convert grid cells back to metres and anchor door measurements at the floor.
     fun export() = mapOf(
       "wallIndex" to wall, "kind" to if (door) "door" else "window",
       "offset" to start * .05, "width" to (end-start+1)*.05,
@@ -26,8 +27,11 @@ internal class OpeningDetector {
   private val tracks = mutableListOf<Region>()
   private var tick = 0
   private var previous = emptyList<FloatArray>()
+  // [Opening detection] Require three matching observations before suggesting a door or window to React Native.
   fun results() = tracks.filter { it.hits >= 3 }.map { it.export() }
 
+  // [Opening detection] Use camera pose and focal length to sample the brightness of each measured wall on a
+  // regular grid.
   fun observe(frame: Frame, points: List<FloatArray>, floor: Float) {
     if (previous.size != points.size || points.indices.any { !points[it].contentEquals(previous[it]) }) {
       // A new corner replaces the provisional closing segment.
@@ -78,6 +82,8 @@ internal class OpeningDetector {
     } finally { image.close() }
   }
 
+  // [Opening detection] Estimate ordinary wall brightness from its histogram and isolate unusually bright or
+  // dark cells.
   private fun classify(wall: Int, cols: Int, grid: IntArray) {
     val hist = IntArray(32)
     var visible = 0
@@ -92,6 +98,8 @@ internal class OpeningDetector {
     }
     val threshold = max(34.0, 3*sqrt(variance/n))
     val mask = BooleanArray(grid.size) { grid[it]>=0 && abs(grid[it]-mode)>threshold }
+    // [Opening detection] Flood-fill neighbouring cells of similar contrast to find the bounds of each
+    // candidate region.
     val queue = IntArray(grid.size)
     for (start in mask.indices) {
       if (!mask[start]) continue
@@ -114,6 +122,8 @@ internal class OpeningDetector {
         if (x<cols-1) add(k+1)
         add(k-cols); add(k+cols)
       }
+      // [Opening detection] Check shape and floor contact to distinguish likely doors from windows and reject
+      // partial detections.
       val w=right-left+1; val h=top-bottom+1
       if (left==0 || right==cols-1 || top>=54 || tail < .66*w*h) continue
       if (bottom<=4) {

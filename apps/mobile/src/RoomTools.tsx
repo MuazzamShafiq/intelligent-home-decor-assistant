@@ -18,6 +18,8 @@ type Props = { project: Project; lang: Lang; onApply(p: Project): void };
 type Room = Project['room'];
 const cm = (n: number) => Math.round(n * 100) + ' cm';
 
+// [Doors and windows] On the same wall, two openings conflict only when both horizontal and vertical spans
+// overlap.
 export function openingConflict(room: Room) {
   return room.openings.find((a, i) =>
     room.openings.some(
@@ -30,6 +32,8 @@ export function openingConflict(room: Room) {
   )?.wallIndex;
 }
 
+// [Doors and windows] Start on a conflicting wall when possible and route additions, slides and removals back
+// through the editor.
 export function OpeningsPanel({ project, lang, onApply }: Props) {
   const { room } = project;
   const walls = getWalls(room);
@@ -118,7 +122,10 @@ export function OpeningsPanel({ project, lang, onApply }: Props) {
   );
 }
 
-/** -1 denotes the ceiling. Only the active dimension needs a keyboard. */
+/**
+ * [Measurements] Show centimetres and open the keyboard only for the active dimension. Index -1 selects the
+ * ceiling.
+ */
 export function MeasurePanel({
   project,
   lang,
@@ -140,6 +147,8 @@ export function MeasurePanel({
   };
   if (editing !== null) {
     const ceiling = editing === -1;
+    // [Wall editing] Validate the draft and convert centimetres to metres before calling the single-wall or
+    // linked resize algorithm.
     const apply = () => {
       const value = Number(draft);
       if (!(ceiling ? value >= 200 && value <= 600 : value > 30 && value < 3000)) return setInvalid(true);
@@ -162,6 +171,7 @@ export function MeasurePanel({
           finish();
         };
         if (!linked) return save();
+        // [Wall editing] Preview every changed wall length for confirmation before committing a linked resize.
         const changes = getWalls(room)
           .filter((w) => Math.abs(w.length - walls[w.index].length) > 1e-7)
           .map(

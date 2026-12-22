@@ -32,6 +32,7 @@ interface Props {
 
 const defaults = { name: '', w: '4.5', l: '3.6', h: '2.9' };
 
+// [Home screen] Show saved rooms and switch between manual creation, settings and viewer pairing.
 export function HomeScreen({
   projects,
   lang,
@@ -51,6 +52,7 @@ export function HomeScreen({
   const [tried, setTried] = useState(false);
   const [site, setSite] = useState(WEB_URL);
   const [busy, setBusy] = useState(false);
+  // [Personalization] The settings summary shows up to three positive scores in descending order.
   const top = (scores: Record<string, number>) =>
     Object.keys(scores)
       .filter((k) => scores[k] > 0)
@@ -67,11 +69,13 @@ export function HomeScreen({
   const settings = ur ? 'ترتیبات' : 'Settings';
   const sharing = ur ? 'شیئرنگ کی ترتیبات' : 'Sharing settings';
   const title = page === 'create' ? t('newRoom', lang) : page === 'settings' ? settings : sharing;
+  // [Manual room] Validate room dimensions in metres and use a separate range for ceiling height.
   const message = (s: string, ceiling = false) => {
     const value = Number(s);
     if (ceiling) return value >= 2 && value <= 6 ? undefined : ur ? '۲ سے ۶ میٹر' : 'Use 2–6 m';
     return value >= 1.5 && value <= 20 ? undefined : ur ? '۱٫۵ سے ۲۰ میٹر' : 'Use 1.5–20 m';
   };
+  // [Manual room] Convert valid form text to numbers, build the rectangle and hand the new project to App.
   const create = () => {
     setTried(true);
     if (message(form.w) || message(form.l) || message(form.h, true)) return;
@@ -79,6 +83,7 @@ export function HomeScreen({
       createProject(form.name.trim() || t('newRoom', lang), rectRoom(Number(form.w), Number(form.l), Number(form.h))),
     );
   };
+  // [Projects] Confirm the loss of both local and shared data before requesting deletion by ID.
   const confirmDelete = (p: Project) =>
     Alert.alert(
       ur ? 'کمرہ حذف کریں؟' : 'Delete room?',
@@ -92,6 +97,8 @@ export function HomeScreen({
         { text: t('delete', lang), style: 'destructive', onPress: () => onDelete(p.id) },
       ],
     );
+  // [Cloud sync] Check the viewer URL and tell pairViewer whether existing shares depend on the current
+  // backend.
   const connect = async () => {
     setBusy(true);
     try {
@@ -191,6 +198,7 @@ export function HomeScreen({
               </Text>
             )}
             {projects.map((p) => {
+              // [Projects] Build a room card from each saved project so tapping it opens the matching design.
               const n = p.items.length;
               const meta =
                 area(p.room.polygon).toFixed(1) + ' m²  ·  ' + n + (ur ? ' اشیا' : n === 1 ? ' item' : ' items');

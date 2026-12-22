@@ -19,6 +19,8 @@ export interface Preferences {
   placements?: Record<string, { x: number; z: number; count: number }>;
 }
 
+// [Personalization] Learn a typical position per category. Limit the weight of older choices so new placements
+// still matter.
 export function learnPosition(p: Preferences, category: string, x: number, z: number): Preferences {
   if (!p.enabled) return p;
   const last = p.placements?.[category];
@@ -29,7 +31,7 @@ export function learnPosition(p: Preferences, category: string, x: number, z: nu
 
 export const emptyPreferences = (): Preferences => ({ enabled: true, styles: {}, categories: {}, finishes: {}, scans: 0 });
 
-/** Experienced scanners get the short version of each tip. */
+/** [Scan guidance] After two scans, enabled learning lets the scanner show shorter instructions. */
 export const isExperiencedScanner = (p: Preferences) => p.enabled && (p.scans ?? 0) >= 2;
 
 export type PreferenceEvent =
@@ -42,6 +44,8 @@ const bump = (rec: Record<string, number>, key: string, by: number) => ({
   [key]: Math.max(0, (rec[key] ?? 0) + by),
 });
 
+// [Personalization] Track additions, removals and finishes locally. Removing a piece partly reverses the style
+// preference.
 export function recordPreference(prefs: Preferences, ev: PreferenceEvent): Preferences {
   if (!prefs.enabled) return prefs;
   switch (ev.type) {
@@ -59,7 +63,10 @@ export function recordPreference(prefs: Preferences, ev: PreferenceEvent): Prefe
   }
 }
 
-/** Catalogue ordered so favourite styles and categories come first; ties keep the original order. */
+/**
+ * [Personalization] Weight style twice as much as category when sorting the catalog. Ties retain the original
+ * order.
+ */
 export function rankCatalog(catalog: CatalogEntry[], prefs: Preferences): CatalogEntry[] {
   if (!prefs.enabled) return catalog;
   const score = (e: CatalogEntry) => (prefs.styles[e.style] ?? 0) * 2 + (prefs.categories[e.category] ?? 0);
@@ -69,7 +76,7 @@ export function rankCatalog(catalog: CatalogEntry[], prefs: Preferences): Catalo
     .map((x) => x.e);
 }
 
-/** Finish ids ordered with the most-picked first. */
+/** [Personalization] Reorder compatible swatches without changing which materials a piece supports. */
 export function rankFinishes(ids: string[], prefs: Preferences): string[] {
   if (!prefs.enabled) return ids;
   return ids
@@ -78,6 +85,7 @@ export function rankFinishes(ids: string[], prefs: Preferences): string[] {
     .map((x) => x.id);
 }
 
+// [Personalization] Clear learned choices while keeping display, sound and learning settings.
 export function resetLearning(p: Preferences): Preferences {
   const { enabled, simple, lite, sound } = p;
   return { ...emptyPreferences(), enabled, simple, lite, sound };

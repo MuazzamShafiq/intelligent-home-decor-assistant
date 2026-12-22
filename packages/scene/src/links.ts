@@ -3,19 +3,23 @@
  * `site` is where apps/web is deployed, e.g. "https://decor.example.com".
  */
 
+// [Share links] Cloud projects use a token path. A self-contained snapshot travels after the URL hash.
 export function shareLink(site: string, opts: { token?: string; encoded?: string }): string {
   const base = site.replace(/\/$/, '');
   return opts.token ? `${base}/s/${opts.token}` : `${base}/view#${opts.encoded ?? ''}`;
 }
 
-/** URL of the AR model (GLB) served by the web app. */
+/**
+ * [AR preview] Build the GLB model URL with a query parameter because browsers omit the hash from HTTP
+ * requests.
+ */
 export function arModelUrl(site: string, opts: { token?: string; encoded?: string }): string {
   const base = site.replace(/\/$/, '');
   return opts.token ? `${base}/api/ar?t=${encodeURIComponent(opts.token)}` : `${base}/api/ar?d=${opts.encoded ?? ''}`;
 }
 
 /**
- * Scene Viewer page URL in AR mode at true scale (`resizable=false` stops
+ * [AR preview] Scene Viewer page URL in AR mode at true scale (`resizable=false` stops
  * people pinching the furniture to the wrong size). The model URL must be
  * https; Scene Viewer can't load from localhost.
  */
@@ -27,7 +31,7 @@ export function sceneViewerUrl(modelUrl: string, title: string): string {
   return `https://arvr.google.com/scene-viewer/1.0?${query}`;
 }
 
-/** The same as an `intent://` link for a web page on Android, falling back to `fallback`. */
+/** [AR preview] Android browsers use an intent so a failed launch can return the visitor to the website. */
 export function sceneViewerIntent(modelUrl: string, title: string, fallback: string): string {
   const url = sceneViewerUrl(modelUrl, title).replace(/^https:\/\//, '');
   return `intent://${url}#Intent;scheme=https;package=com.google.ar.core;action=android.intent.action.VIEW;S.browser_fallback_url=${encodeURIComponent(fallback)};end;`;

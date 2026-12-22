@@ -3,6 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { POST } from '../app/api/model/route.ts';
 
+// [Photo to 3D] Mock Meshy to verify access checks and confirm that polling an existing job issues no second
+// creation request.
 test('generation requires access and polls the original task without paying twice', async t => {
   process.env.MESHY_API_KEY = 'fixture';
   process.env.MODEL_ACCESS_CODE = 'private-test-access-code';

@@ -4,7 +4,10 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import kotlin.math.abs
 
-/** Approximate a centred object on a plain backdrop. Return dimensions and colour only. */
+/**
+ * [Photo matching] Estimate the background from four corners, then measure the bounding box and average RGB of
+ * foreground pixels.
+ */
 internal fun photoFeatures(bitmap: Bitmap): Map<String,Double> {
   val w=bitmap.width
   val h=bitmap.height

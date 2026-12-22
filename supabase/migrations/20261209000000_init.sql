@@ -4,6 +4,7 @@
 -- Clients never touch the tables: they only call the three functions at the
 -- bottom, which need the project's share token and respect the on/off switch.
 
+-- [Cloud sync] Keep the design as JSONB alongside owner identity, the share token and its access switch.
 create table public.projects (
   id uuid primary key default gen_random_uuid(),
   owner uuid not null default auth.uid() references auth.users (id) on delete cascade,
@@ -17,6 +18,8 @@ create table public.projects (
   updated_at timestamptz not null default now()
 );
 
+-- [Pinned comments] Link each comment to a project and remove dependent comments automatically when the project
+-- is deleted.
 create table public.comments (
   id uuid primary key default gen_random_uuid(),
   project_id uuid not null references public.projects (id) on delete cascade,
@@ -31,6 +34,8 @@ create table public.comments (
 create index comments_project_id_idx on public.comments (project_id);
 create index projects_owner_idx on public.projects (owner);
 
+-- [Authentication] Enable row-level security on both tables. Owner policies compare the signed-in user with the
+-- stored project owner.
 alter table public.projects enable row level security;
 alter table public.comments enable row level security;
 
@@ -56,6 +61,7 @@ revoke all on public.comments from anon;
 
 -- ---------- Share-link access (clients, no account) ----------
 
+-- [Share links] The viewer receives only the name and scene data when the supplied token is active.
 create function public.get_shared_project(p_token text)
 returns table (name text, data jsonb)
 language sql stable security definer set search_path = ''
@@ -64,6 +70,8 @@ as $$
   where p.share_token = p_token and p.share_enabled;
 $$;
 
+-- [Pinned comments] Join through the project so a token grants read access only to that shared design's
+-- comments.
 create function public.list_shared_comments(p_token text)
 returns table (id uuid, author text, body text, point jsonb, item_id text, created_at timestamptz)
 language sql stable security definer set search_path = ''
@@ -74,6 +82,7 @@ as $$
   order by c.created_at;
 $$;
 
+-- [Pinned comments] Verify the token, check the comment limit and return the new pin ID to the calling viewer.
 create function public.add_shared_comment(p_token text, p_author text, p_body text, p_point jsonb, p_item_id text)
 returns uuid
 language plpgsql security definer set search_path = ''
@@ -96,6 +105,8 @@ begin
 end;
 $$;
 
+-- [Authentication] Grant visitors access through the three share functions while keeping direct table access
+-- restricted.
 revoke execute on function public.get_shared_project(text) from public;
 revoke execute on function public.list_shared_comments(text) from public;
 revoke execute on function public.add_shared_comment(text, text, text, jsonb, text) from public;

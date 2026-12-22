@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-/** Printable carpenter sheet: /sheet#<encoded design> or /sheet?t=<share token>. */
+/** [Carpenter sheet] Show a loading notice while the client reads /sheet?t=<token> or /sheet#<snapshot>. */
 export default function SheetPage() {
   return (
     <Suspense fallback={<Notice/>}>

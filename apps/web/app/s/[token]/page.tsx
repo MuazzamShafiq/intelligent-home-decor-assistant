@@ -9,9 +9,8 @@ export const metadata: Metadata = {
 };
 
 /**
- * Share link backed by Supabase: /s/<token>. The design and comments are
- * loaded in the browser through the share functions, so turning sharing off
- * in the app takes effect immediately.
+ * [Share links] A cloud link uses /s/<token>. Supabase checks access on each request.
+ * The viewer also rechecks the token while the page is open.
  */
 export default function SharedPage({ params }: { params: Promise<{ token: string }> }) {
   // The token is only known per request, so it's read inside a Suspense boundary.
@@ -22,6 +21,7 @@ export default function SharedPage({ params }: { params: Promise<{ token: string
   );
 }
 
+// [Web viewer] Read the dynamic token inside Suspense and pass it to the same viewer used by snapshot links.
 async function SharedViewer({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   return <Viewer token={token} />;

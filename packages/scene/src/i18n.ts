@@ -3,6 +3,7 @@ import type { Issue } from './types';
 export type Lang = 'en' | 'ur';
 
 /**
+ * [English and Urdu] Translation keys let the interface switch languages without changing stored design data.
  * Interface strings in English and Urdu. The Urdu is a first draft: have a
  * native reader check it during the usability study.
  */
@@ -113,7 +114,10 @@ export function t(key: StringKey, lang: Lang): string {
   return STRINGS[key][lang];
 }
 
-/** Human-readable text for a clearance issue. `name` looks up an item's display name. */
+/**
+ * [English and Urdu] Turn the issue code into localized feedback, looking up the affected item's display name
+ * by ID.
+ */
 export function issueText(issue: Issue, lang: Lang, name: (itemId: string) => string): string {
   const a = name(issue.itemId);
   const b = issue.otherId ? name(issue.otherId) : '';

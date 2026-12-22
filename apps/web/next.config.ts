@@ -1,5 +1,7 @@
 import type { NextConfig } from "next";
 
+// [Build and setup] Next.js compiles the three shared TypeScript packages used by the website and its API
+// routes.
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,

@@ -1,4 +1,6 @@
 -- The old URL must never come back to life when sharing resumes.
+-- [Revoke access] Rotate the share token inside the disabling update so re-enabling a room cannot restore an
+-- old link.
 create or replace function public.rotate_revoked_link() returns trigger
 language plpgsql set search_path = '' as $$
 begin

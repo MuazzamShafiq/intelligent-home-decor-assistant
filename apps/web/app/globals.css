@@ -1,3 +1,5 @@
+/* [UI design] Shared web colors and spacing keep page backgrounds, text and actions consistent with the mobile
+ * interface. */
 :root {
   --bg: #f6f6f1;
   --surface: #fff;
@@ -50,6 +52,7 @@ textarea,
 select {
   -webkit-tap-highlight-color: transparent;
 }
+/* [Accessibility] Give keyboard users a visible focus indicator as they move between controls. */
 :focus-visible {
   outline: 3px solid #2877b7;
   outline-offset: 3px;
@@ -85,6 +88,7 @@ svg {
   width: min(1180px, 100% - 2 * var(--gutter));
   margin-inline: auto;
 }
+/* [Safe areas] Keep the site header below the top device inset on edge-to-edge displays. */
 .siteHeader {
   padding-top: env(safe-area-inset-top);
   background: var(--bg);
@@ -161,6 +165,7 @@ svg {
   height: 22px;
   background: var(--line);
 }
+/* [UI design] Use a 48 px minimum touch target for shared buttons, including icon controls. */
 .btn {
   display: inline-flex;
   justify-content: center;
@@ -332,6 +337,7 @@ p[role="alert"] {
     padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   }
 }
+/* [App navigation] Switch to compact navigation on narrow screens. */
 @media (max-width: 740px) {
   :root {
     --gutter: 16px;
@@ -388,6 +394,7 @@ p[role="alert"] {
     padding: 18px;
   }
 }
+/* [Accessibility] Respect the operating system's reduced motion setting. */
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;

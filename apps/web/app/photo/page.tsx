@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { segment } from "./segment";
 import styles from "./photo.module.css";
 
+// [App navigation] The photo route shows a fallback while Studio reads the selected tool from the URL.
 export default function Photo() {
   return (
     <>
@@ -25,6 +26,8 @@ export default function Photo() {
   );
 }
 
+// [Room segmentation] One photo workspace supports local surface analysis and a separate remote furniture model
+// request.
 function Studio() {
   const model = useSearchParams().get("tool") === "model";
   const [filename, setFilename] = useState("");
@@ -32,6 +35,7 @@ function Studio() {
   const [dragging, setDragging] = useState(false);
   const [failed, setFailed] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
+  // [App navigation] Reflect the active photo tool in the address bar and clear stale status messages.
   const switchTool = (next: boolean) => {
     if (next === model || busy) return;
     window.history.replaceState(null, "", next ? "/photo?tool=model" : "/photo?tool=surfaces");
@@ -56,6 +60,7 @@ function Studio() {
     };
   }, []);
 
+  // [UI design] Give image processing and generation the same busy, failure and recovery states.
   async function run(action: () => Promise<void>) {
     setFailed(false);
     setBusy(true);
@@ -69,6 +74,8 @@ function Studio() {
     }
   }
 
+  // [Room segmentation] Validate image type and size, then draw a local copy with its longest side capped at
+  // 1280 pixels.
   async function choose(file: File) {
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) throw Error("Choose a JPG, PNG or WebP image.");
     if (file.size > 15000000) throw Error("Choose a photo up to 15 MB.");
@@ -91,6 +98,7 @@ function Studio() {
     setStatus("Photo ready.");
   }
 
+  // [Room segmentation] Run SegFormer in the browser and display the mask with image pixel percentages.
   async function analyse() {
     setStatus("Running SegFormer on this device. The first run downloads the model.");
     const results = await segment(source.current!, overlay.current!);
@@ -101,6 +109,8 @@ function Studio() {
     );
   }
 
+  // [Photo to 3D] Confirm credit use for a new upload. Reuse the saved job ID to check progress without
+  // submitting the photo again.
   async function generate() {
     const code = access.current!.value.trim();
     if (!code) throw Error("Enter the access code from your site administrator.");

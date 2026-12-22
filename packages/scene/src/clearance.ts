@@ -18,6 +18,7 @@ export interface Placed {
   corners: ReturnType<typeof footprint>;
 }
 
+// [Collision detection] Resolve each catalog size and rotate its footprint once for reuse across checks.
 export function resolveItems(items: PlacedItem[]): Placed[] {
   const out: Placed[] = [];
   for (const item of items) {
@@ -27,7 +28,10 @@ export function resolveItems(items: PlacedItem[]): Placed[] {
   return out;
 }
 
-/** Issues for one piece against the room and the other pieces. */
+/**
+ * [Collision detection] Both manual edits and automatic suggestions use these rules. Flat pieces such as rugs
+ * only need to fit inside the room.
+ */
 export function issuesFor(room: Room, target: Placed, others: Placed[]): Issue[] {
   const issues: Issue[] = [];
   const { item, entry, corners } = target;
@@ -42,6 +46,8 @@ export function issuesFor(room: Room, target: Placed, others: Placed[]): Issue[]
     issues.push({ severity: 'error', code: 'outside-room', itemId: item.id });
   }
 
+  // [Doors and windows] Reserve floor space for a door swing. A window matters only if the piece reaches above
+  // its sill.
   for (const o of room.openings) {
     if (o.kind === 'door') {
       // The door leaf sweeps a square as deep as the door is wide.
@@ -63,6 +69,8 @@ export function issuesFor(room: Room, target: Placed, others: Placed[]): Issue[]
       issues.push({ severity: 'error', code: 'overlap', itemId: item.id, otherId: other.item.id });
       continue;
     }
+    // [Walkway clearance] Flag narrow gaps between large pieces, excluding pairs close enough to count as
+    // touching.
     if (LARGE.includes(entry.category) && LARGE.includes(other.entry.category)) {
       const gap = convexDistance(corners, other.corners);
       if (gap > TOUCH_GAP && gap < WALKWAY_MIN) {
@@ -73,7 +81,7 @@ export function issuesFor(room: Room, target: Placed, others: Placed[]): Issue[]
   return issues;
 }
 
-/** All issues in the design, one entry per (piece, problem). */
+/** [Collision detection] Check each piece as a target so both sides of a conflict can be highlighted. */
 export function findIssues(room: Room, items: PlacedItem[]): Issue[] {
   const placed = resolveItems(items);
   return placed.flatMap((p) => issuesFor(room, p, placed));
@@ -81,6 +89,7 @@ export function findIssues(room: Room, items: PlacedItem[]): Issue[] {
 
 export type ItemStatus = 'ok' | 'warning' | 'error';
 
+// [Collision detection] Reduce multiple issues to one display state per item, with errors taking precedence.
 export function statusByItem(issues: Issue[]): Map<string, ItemStatus> {
   const m = new Map<string, ItemStatus>();
   for (const i of issues) {

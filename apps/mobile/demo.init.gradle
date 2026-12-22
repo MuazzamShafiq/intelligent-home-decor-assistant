@@ -4,6 +4,8 @@
 gradle.beforeProject { p ->
     if (p.path == ':app') {
         p.pluginManager.withPlugin('com.android.application') {
+            // [Build and setup] Keep the standalone demo in a separate output directory and package its
+            // JavaScript for use without Metro.
             p.layout.buildDirectory.set(p.file('build-demo'))
             p.android.buildTypes.debug.debuggable = false
         }

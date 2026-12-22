@@ -11,7 +11,10 @@ export const cross = (a: Vec2, b: Vec2): number => a.x * b.z - a.z * b.x;
 export const length = (a: Vec2): number => Math.hypot(a.x, a.z);
 export const dist = (a: Vec2, b: Vec2): number => Math.hypot(a.x - b.x, a.z - b.z);
 
-/** Shoelace formula. Positive means the inside is on the left of each edge. */
+/**
+ * [Room geometry] The shoelace formula gives area in square metres. A positive sign places the interior on the
+ * left of each wall.
+ */
 export function signedArea(poly: Vec2[]): number {
   let s = 0;
   for (let i = 0; i < poly.length; i++) {
@@ -51,6 +54,8 @@ export interface Wall {
   inward: Vec2;
 }
 
+// [Room geometry] Convert a wall index into endpoints and directions for sliding objects along the wall or
+// moving them inward.
 export function getWall(room: Room, index: number): Wall {
   const n = room.polygon.length;
   const a = room.polygon[index % n];
@@ -92,7 +97,10 @@ export function angleDiff(a: number, b: number): number {
   return Math.abs(normalizeAngle(a - b));
 }
 
-/** Footprint corners of a placed piece: back-left, back-right, front-right, front-left. */
+/**
+ * [Collision detection] Rotate the corners from back-left through back-right, front-right and front-left, then
+ * translate to the item's floor position.
+ */
 export function footprint(item: Pick<PlacedItem, 'x' | 'z' | 'rotation'>, entry: Pick<CatalogEntry, 'width' | 'depth'>): Vec2[] {
   const hw = entry.width / 2;
   const hd = entry.depth / 2;
@@ -100,7 +108,10 @@ export function footprint(item: Pick<PlacedItem, 'x' | 'z' | 'rotation'>, entry:
   return local.map((p) => add(rotate(p, item.rotation), v(item.x, item.z)));
 }
 
-/** Ray-crossing test. Points on an edge count as inside within `tol` metres. */
+/**
+ * [Collision detection] Test each corner by ray crossing. Count points within tolerance of an edge as inside
+ * so furniture can sit flush.
+ */
 export function pointInPolygon(p: Vec2, poly: Vec2[], tol = 0.002): boolean {
   let inside = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
@@ -145,6 +156,8 @@ export function segmentDistance(a: Vec2, b: Vec2, c: Vec2, d: Vec2): number {
 }
 
 /**
+ * [Collision detection] The separating axis test compares projected intervals on the edge normals of both
+ * convex footprints.
  * Separating-axis test for two convex polygons. Returns the overlap depth
  * along the axis of least overlap: 0 or less means they don't overlap.
  */
@@ -178,7 +191,10 @@ export function convexOverlap(p: Vec2[], q: Vec2[]): number {
   return minOverlap;
 }
 
-/** Shortest distance between two convex polygons (0 if they touch or overlap). */
+/**
+ * [Walkway clearance] Measure the shortest edge-to-edge gap between convex footprints. Touching or overlapping
+ * pieces have zero gap.
+ */
 export function convexDistance(p: Vec2[], q: Vec2[]): number {
   if (convexOverlap(p, q) > 0) return 0;
   let best = Infinity;
@@ -221,6 +237,7 @@ export interface Measurement {
 }
 
 /**
+ * [Measurements] Cast a ray from each side midpoint of the rotated piece and stop at the first wall hit.
  * Distances from the middle of each side of a piece straight out to the
  * walls: the measurement lines shown while dragging.
  */
@@ -247,7 +264,7 @@ export function wallMeasurements(
   return out;
 }
 
-/** Rectangle in front of an opening, `depth` metres into the room. */
+/** [Doors and windows] Project the width of a door or window inward to form a keep-clear zone for issuesFor. */
 export function openingZone(room: Room, opening: Opening, depth: number): Vec2[] {
   const w = getWall(room, opening.wallIndex);
   const p0 = add(w.a, scale(w.dir, opening.offset));

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { ExpoWebGLRenderingContext } from 'expo-gl';
 
 /**
- * Create a three.js renderer on an expo-gl context (OpenGL ES 3 on Android).
+ * [3D rendering] Create a three.js renderer on an expo-gl context (OpenGL ES 3 on Android).
  *
  * Three.js expects a browser canvas, so we pass a minimal stand-in. It also
  * rejects anything that looks like a WebGL1 context, and some expo-gl builds

@@ -38,12 +38,16 @@ figure{min-width:0}figure svg{max-width:100%;height:auto}
 }
 </style>`;
 
+// [Carpenter sheet] Show the generated document inside its own frame so Print or Save as PDF includes only the
+// sheet.
 export function SheetView() {
   const token = useSearchParams().get("t");
   const [html, setHtml] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const frame = useRef<HTMLIFrameElement>(null);
 
+  // [Carpenter sheet] Resolve a cloud token or encoded snapshot and use the same HTML generator as the mobile
+  // export.
   useEffect(() => {
     loadSource(token ? { kind: "cloud", token } : { kind: "link", encoded: window.location.hash.slice(1) }).then(
       (l) => setHtml(carpenterSheetHtml(l.project)),

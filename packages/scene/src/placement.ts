@@ -26,7 +26,7 @@ export function snapRotation(theta: number, step = Math.PI / 12): number {
 }
 
 /**
- * If a piece's back is near a wall and it is roughly facing into the room,
+ * [Wall snapping] If a piece's back is near a wall and it is roughly facing into the room,
  * turn it square to the wall and push it flush. Otherwise return it unchanged.
  */
 export function snapToWall(room: Room, item: PlacedItem, threshold = 0.2, maxAngle = Math.PI / 6): PlacedItem {
@@ -60,6 +60,7 @@ export interface Suggestion {
   reason: 'against-wall' | 'facing-sofa' | 'away-from-door' | 'room-centre';
 }
 
+// [Placement suggestions] Sample wall positions for pieces that typically face into the room.
 function candidatesAlongWalls(room: Room, entry: CatalogEntry, step = 0.1): Omit<Suggestion, 'score' | 'reason'>[] {
   const out: Omit<Suggestion, 'score' | 'reason'>[] = [];
   for (const w of getWalls(room)) {
@@ -73,6 +74,7 @@ function candidatesAlongWalls(room: Room, entry: CatalogEntry, step = 0.1): Omit
   return out;
 }
 
+// [Placement suggestions] Use a floor grid for tables, rugs and dining sets so they can sit away from walls.
 function candidatesInCentre(room: Room, step = 0.15): Omit<Suggestion, 'score' | 'reason'>[] {
   const xs = room.polygon.map((p) => p.x);
   const zs = room.polygon.map((p) => p.z);
@@ -92,6 +94,8 @@ function nearestWallDistance(room: Room, p: Vec2): number {
 }
 
 /**
+ * [Placement suggestions] Rank positions using explicit rules. The editor displays the best alternatives as
+ * numbered spots.
  * Rule-based placement suggestions (the proposal's "predictive" intelligence).
  * Candidates that break a rule are dropped; the rest are scored by
  * distance from doors, walkway warnings, and simple category habits.
@@ -119,6 +123,8 @@ export function suggestPlacements(
   const scored: Suggestion[] = [];
   for (const c of raw) {
     const item: PlacedItem = { id: '__candidate__', catalogId, x: c.x, z: c.z, rotation: c.rotation, finish: entry.defaultFinish };
+    // [Collision detection] Reject invalid candidates before applying preference bonuses. Lesser warnings
+    // reduce the score.
     const issues = issuesFor(room, { item, entry, corners: footprint(item, entry) }, others);
     if (issues.some((i) => i.severity === 'error')) continue;
 
@@ -158,6 +164,7 @@ export function suggestPlacements(
     scored.push({ ...c, score, reason });
   }
 
+  // [Placement suggestions] Choose distinct locations so tiny shifts of the best spot cannot fill the list.
   scored.sort((a, b) => b.score - a.score);
   const picked: Suggestion[] = [];
   for (const s of scored) {

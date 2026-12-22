@@ -1,4 +1,4 @@
-/** A larger companion to the mobile lounge illustration. */
+/** [Home screen] Draw the website's larger version of the mobile lounge illustration with scalable SVG shapes. */
 export function Lounge() {
   return (
     <svg viewBox="0 0 620 435" aria-hidden="true" className="lounge">
@@ -131,6 +131,7 @@ export function Lounge() {
     </svg>
   );
 }
+// [UI design] Choose the room analysis or model generation illustration from the selected photo tool.
 export function ToolArt({ model = false }: { model?: boolean }) {
   return (
     <svg viewBox="0 0 128 116" aria-hidden="true" className="toolArt">

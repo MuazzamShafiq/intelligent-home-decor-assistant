@@ -26,12 +26,15 @@ interface Draft {
 }
 
 const CLICK_SLOP = 6;
-// Leave space around the room in narrow portrait viewports.
+// [Camera controls] Scale the initial view down in narrow portrait layouts so the room fits.
 function viewScale(wrap: HTMLElement) {
   return Math.min(1, Math.max(0.55, wrap.clientWidth / Math.max(1, wrap.clientHeight)));
 }
 
-/** Without `token`, the design is read from the link's #fragment. */
+/**
+ * [Web viewer] Display a read-only design with camera controls and comment pins. Without a token, read the URL
+ * fragment.
+ */
 export function Viewer({ token }: { token?: string }) {
   const [project, setProject] = useState<Project | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -59,7 +62,8 @@ export function Viewer({ token }: { token?: string }) {
     draftRef.current = draft;
   }, [comments, draft]);
 
-  // ----- Load the design: from the link's #fragment, or by share token -----
+  // [Share links] Reload snapshot designs when the URL hash changes, or load the project associated with the
+  // route token.
   useEffect(() => {
     let alive = true;
     const load = () => {
@@ -95,7 +99,8 @@ export function Viewer({ token }: { token?: string }) {
     };
   }, [token]);
 
-  // A token is checked again even when the comment list has not changed.
+  // [Revoke access] Recheck cloud access every five seconds while visible and on return. Clear the project and
+  // pins when access ends.
   useEffect(() => {
     if (!token || !store || posting) return;
     let alive = true;
@@ -132,7 +137,8 @@ export function Viewer({ token }: { token?: string }) {
   const focused = comments.find((c) => c.id === focusId);
   const highlightId = focused?.itemId ?? draft?.itemId ?? null;
 
-  // ----- 3D view -----
+  // [3D rendering] Create a WebGL renderer, resize it with its container and release the view and animation
+  // loop on cleanup.
   useEffect(() => {
     if (!project || !canvasRef.current || !wrapRef.current) return;
     const canvas = canvasRef.current;
@@ -160,6 +166,7 @@ export function Viewer({ token }: { token?: string }) {
     ro.observe(wrap);
 
     let raf = 0;
+    // [Pinned comments] Reproject each 3D comment point every frame so its HTML marker follows the camera.
     const loop = (time: number) => {
       view.render(time);
       // Keep the comment pins glued to their 3D points.
@@ -186,6 +193,7 @@ export function Viewer({ token }: { token?: string }) {
     };
   }, [project]);
 
+  // [Pinned comments] Highlight the furniture referenced by the focused comment or draft.
   useEffect(() => {
     if (project) viewRef.current?.update({ project, issues: [], selectedId: highlightId, measurements: false });
   }, [project, highlightId]);
@@ -199,6 +207,8 @@ export function Viewer({ token }: { token?: string }) {
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   };
 
+  // [Gesture controls] Capture each pointer and remember the starting positions for a one-finger drag or
+  // two-finger pinch.
   const onPointerDown = (e: React.PointerEvent) => {
     (e.target as HTMLElement).setPointerCapture(e.pointerId);
     pointers.current.set(e.pointerId, local(e));
@@ -213,6 +223,8 @@ export function Viewer({ token }: { token?: string }) {
     }
   };
 
+  // [Gesture controls] Hover shows the piece dimensions. Dragging orbits or pans, and pinch distance controls
+  // zoom.
   const onPointerMove = (e: React.PointerEvent) => {
     const view = viewRef.current;
     if (!view) return;
@@ -253,6 +265,8 @@ export function Viewer({ token }: { token?: string }) {
     setHover(null);
   };
 
+  // [Pinned comments] A short click raycasts into the scene to anchor a draft to a surface and optionally a
+  // furniture ID.
   const onPointerUp = (e: React.PointerEvent) => {
     const wasSingle = pointers.current.size === 1;
     pointers.current.delete(e.pointerId);
@@ -267,11 +281,12 @@ export function Viewer({ token }: { token?: string }) {
     }
   };
 
+  // [Camera controls] Turn mouse wheel distance into a smooth multiplicative zoom factor.
   const onWheel = (e: React.WheelEvent) => {
     viewRef.current?.zoom(Math.exp(-e.deltaY * 0.0015));
   };
 
-  // ----- Comments -----
+  // [Pinned comments] Save the draft through the active source, merge by comment ID and focus the saved pin.
   const post = async () => {
     if (!draft || !draftText.trim() || !store || posting) return;
     setPosting(true);
@@ -298,16 +313,20 @@ export function Viewer({ token }: { token?: string }) {
 
   // Links to the AR preview and carpenter sheet carry the same design reference as this page.
   const designRef = () => (token ? { token } : { encoded: project ? encodeProject(project) : "" });
+  // [AR preview] Launch the Android Scene Viewer intent using the current design and this page as the fallback.
   const openAR = () => {
     if (!project) return;
     const model = arModelUrl(window.location.origin, designRef());
     window.location.href = sceneViewerIntent(model, project.name, window.location.href);
   };
+  // [Carpenter sheet] Carry the same token or encoded snapshot to the printable sheet route.
   const sheetHref = () => {
     const r = designRef();
     return r.token ? `/sheet?t=${encodeURIComponent(r.token)}` : `/sheet#${r.encoded}`;
   };
 
+  // [English and Urdu] Resolve the referenced furniture name in the active language, with a room label for
+  // unattached pins.
   const itemLabel = (id: string | null) => {
     if (!id) return lang === "ur" ? "کمرہ" : "Room";
     const it = project?.items.find((i) => i.id === id);
@@ -315,6 +334,7 @@ export function Viewer({ token }: { token?: string }) {
     return e ? (lang === "ur" ? e.nameUr : e.name) : "";
   };
 
+  // [Measurements] Derive the room summary from wall lengths, floor polygon area and ceiling height.
   const summary = useMemo(() => {
     if (!project) return null;
     const lens = wallLengths(project.room);
@@ -327,6 +347,7 @@ export function Viewer({ token }: { token?: string }) {
 
   if (error || !project || !summary) return <Notice error={error} />;
   const rtl = lang === "ur";
+  // [Camera controls] Reset the camera before applying a top view and the current viewport scale.
   function changeView(mode: "top" | "reset") {
     const view = viewRef.current;
     const wrap = wrapRef.current;

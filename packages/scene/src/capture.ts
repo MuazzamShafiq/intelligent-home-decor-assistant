@@ -8,6 +8,7 @@ const DUPLICATE = 0.05;
 export const SQUARE_TOLERANCE_DEG = 8;
 
 /**
+ * [Room scanning] Convert ARCore taps into the same Room structure used by manual entry.
  * Turn the floor corners tapped during an AR scan (ARCore world x/z, in
  * metres) into a clean room outline:
  *  1. drop double taps,
@@ -49,7 +50,7 @@ export function roomFromCorners(raw: Vec2[], height: number): { room: Room; squa
 const round = (n: number) => Math.round(n * 1000) / 1000;
 
 /**
- * Square up an outline whose walls are all nearly axis-aligned and alternate
+ * [Room geometry] Square up an outline whose walls are all nearly axis-aligned and alternate
  * between X and Z. Returns null when it isn't (e.g. an angled bay wall), in
  * which case the measured corners are kept as they are.
  */
@@ -92,7 +93,10 @@ export const OPENING_DEFAULTS: Record<OpeningKind, Omit<Opening, 'id' | 'wallInd
   window: { width: 1.2, height: 1.2, sill: 0.9 },
 };
 
-/** Add a door or window in the middle of a wall (narrowed if the wall is short). Returns the room unchanged if it can't fit. */
+/**
+ * [Doors and windows] Centre the opening with space at both ends. Return the original room if even a narrowed
+ * opening cannot fit.
+ */
 export function addOpening(room: Room, kind: OpeningKind, wallIndex: number): Room {
   const w = getWall(room, wallIndex);
   const d = OPENING_DEFAULTS[kind];
@@ -103,7 +107,7 @@ export function addOpening(room: Room, kind: OpeningKind, wallIndex: number): Ro
   return { ...room, openings: [...room.openings, opening] };
 }
 
-/** Slide an opening along its wall, kept fully on the wall. */
+/** [Doors and windows] Slide the opening by clamping its offset so both edges stay on the wall. */
 export function moveOpening(room: Room, id: string, delta: number): Room {
   return {
     ...room,
@@ -143,7 +147,10 @@ export type CoachKey =
   | 'coach_next_corner'
   | 'coach_can_finish';
 
-/** Which tip to show. Problems come first; then the next step. */
+/**
+ * [Scan guidance] CaptureScreen uses this priority order to turn tracking conditions and corner count into a
+ * translated prompt.
+ */
 export function coachFor(s: ScanStatus): { key: CoachKey; problem: boolean } {
   if (s.reason === 'camera_unavailable') return { key: 'coach_camera', problem: true };
   if (s.tracking !== 'tracking') {

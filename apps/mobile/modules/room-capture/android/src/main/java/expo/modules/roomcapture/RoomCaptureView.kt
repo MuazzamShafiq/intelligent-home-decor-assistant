@@ -23,6 +23,7 @@ import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
 
 /**
+ * [Room scanning] This Android view owns the ARCore session, live camera rendering and measured corners.
  * Camera view for measuring a room by its floor corners.
  *
  * ARCore tracks the phone and finds horizontal planes; the lowest one is the
@@ -53,6 +54,7 @@ class RoomCaptureView(context: Context, appContext: AppContext) : ExpoView(conte
   private var lastFrameTime = -1L
   private var lastHit: FloatArray? = null
   @Volatile var ceiling = false
+  // [Floor detection] In ceiling mode the target faces down. For a floor scan the target faces up.
   private val targetType get() = if (ceiling) Plane.Type.HORIZONTAL_DOWNWARD_FACING else Plane.Type.HORIZONTAL_UPWARD_FACING
   private var surfacePlane: Plane? = null
   private var guidance = ""
@@ -61,6 +63,8 @@ class RoomCaptureView(context: Context, appContext: AppContext) : ExpoView(conte
   private var lastDetection = 0L
   private var wallCount = 0
   private var autoCorners = emptyList<FloatArray>()
+  // [Room scanning] Estimate an automatic rectangle from two opposing wall pairs aligned to the largest
+  // vertical plane.
   // Intersect two pairs of opposite vertical planes around the camera.
   // Ignore small patches and require the dominant directions to agree within 10 degrees.
   private fun rectangle(planes: List<Plane>, camera: Camera, y: Float): List<FloatArray> {
@@ -89,6 +93,7 @@ class RoomCaptureView(context: Context, appContext: AppContext) : ExpoView(conte
     return listOf(point(0,2),point(1,2),point(1,3),point(0,3))
   }
 
+  // [Room scanning] Accept an automatic outline only before the user has placed any manual corners.
   fun useRectangle(): Int = synchronized(lock) {
     if (corners.isEmpty() && autoCorners.size==4) corners.addAll(autoCorners)
     corners.size
@@ -125,6 +130,8 @@ class RoomCaptureView(context: Context, appContext: AppContext) : ExpoView(conte
     super.onDetachedFromWindow()
   }
 
+  // [Room scanning] Check camera access and start horizontal and vertical plane tracking when the view becomes
+  // active.
   fun resume() {
     if (session == null) {
       try {
@@ -167,6 +174,7 @@ class RoomCaptureView(context: Context, appContext: AppContext) : ExpoView(conte
     }
   }
 
+  // [Room scanning] Pause rendering and camera tracking when the scanning view leaves the foreground.
   fun pause() {
     surface.onPause()
     synchronized(lock) { lastHit = null; stableFloor.clear() }
@@ -175,6 +183,8 @@ class RoomCaptureView(context: Context, appContext: AppContext) : ExpoView(conte
 
   // ---------- Commands from JavaScript ----------
 
+  // [Room scanning] Reject stale hits and taps within 5 cm of the last corner. Require a new stable aim for the
+  // next point.
   fun addCorner(): Int = synchronized(lock) {
     val hit = lastHit ?: return -1
     if (android.os.SystemClock.elapsedRealtime() - hitTime > 250) return -1
@@ -185,11 +195,14 @@ class RoomCaptureView(context: Context, appContext: AppContext) : ExpoView(conte
     corners.size
   }
 
+  // [Undo and redo] Scan undo removes the most recent corner before a project exists. Editor history starts
+  // later.
   fun undoCorner(): Int = synchronized(lock) {
     if (corners.isNotEmpty()) corners.removeAt(corners.size - 1)
     corners.size
   }
 
+  // [Room scanning] Clear the outline and cached hit together so a restart cannot reuse an old target.
   fun resetCorners(): Int = synchronized(lock) {
     corners.clear()
     stableFloor.clear()
@@ -197,6 +210,7 @@ class RoomCaptureView(context: Context, appContext: AppContext) : ExpoView(conte
     0
   }
 
+  // [Native bridge] Export horizontal X and Z coordinates. CaptureScreen supplies room height separately.
   fun getCorners(): List<Map<String, Double>> = synchronized(lock) {
     corners.map { mapOf("x" to it[0].toDouble(), "z" to it[2].toDouble()) }
   }
@@ -215,6 +229,8 @@ class RoomCaptureView(context: Context, appContext: AppContext) : ExpoView(conte
     geometryDirty = true
   }
 
+  // [Room scanning] Update the camera, choose a tracked surface and filter the aiming point before reporting it
+  // to React.
   override fun onDrawFrame(gl: GL10?) {
     GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
     val s = session ?: return
@@ -246,6 +262,8 @@ class RoomCaptureView(context: Context, appContext: AppContext) : ExpoView(conte
       }
 
       val now = System.currentTimeMillis()
+      // [Opening detection] Limit wall analysis to tracked floor scans and space samples out to reduce camera
+      // processing.
       if (!ceiling && now-lastDetection > 420 && floorY != null && camera.trackingState == TrackingState.TRACKING) {
         lastDetection = now
         val points = synchronized(lock) { corners.map { it.copyOf() } }
@@ -261,7 +279,10 @@ class RoomCaptureView(context: Context, appContext: AppContext) : ExpoView(conte
     }
   }
 
-  /** The floor is the lowest tracked upward-facing plane bigger than 0.25 m². */
+  /**
+   * [Floor detection] For a floor or ceiling, require a tracked plane of at least 0.16 square metres and stay
+   * within 5 cm of the first corner's level.
+   */
   private fun updateFloor(s: Session,camera: Camera) {
     val vertical = mutableListOf<Plane>()
     val reference = synchronized(lock) { corners.firstOrNull()?.get(1) }
@@ -294,6 +315,7 @@ class RoomCaptureView(context: Context, appContext: AppContext) : ExpoView(conte
     }
   }
 
+  // [Floor detection] Test the centre ray against the selected level and reject shallow angles or distant hits.
   // ARCore may stop mapping just short of a wall. Extrapolate only near
   // a measured boundary, never through a different tracked horizontal plane.
   private fun aimAtFloor(frame: com.google.ar.core.Frame): FloatArray? {
@@ -337,6 +359,8 @@ class RoomCaptureView(context: Context, appContext: AppContext) : ExpoView(conte
 
   // ---------- Events ----------
 
+  // [Measurements] Project a world-space corner through the camera matrix into display coordinates for the
+  // overlay.
   private fun project(p: FloatArray): Map<String, Any> {
     val v = floatArrayOf(p[0], p[1], p[2], 1f)
     val out = FloatArray(4)
@@ -350,6 +374,8 @@ class RoomCaptureView(context: Context, appContext: AppContext) : ExpoView(conte
     return mapOf("x" to sx.toDouble(), "y" to sy.toDouble(), "visible" to true)
   }
 
+  // [Native bridge] Package tracking guidance, live edge length and detected openings into one onFrameState
+  // event.
   private fun emitState(camera: Camera, hit: FloatArray?) {
     camera.getViewMatrix(viewMatrix, 0)
     camera.getProjectionMatrix(projMatrix, 0, 0.05f, 50f)
@@ -394,6 +420,7 @@ class RoomCaptureView(context: Context, appContext: AppContext) : ExpoView(conte
     post { onFrameState(payload) }
   }
 
+  // [Scan guidance] Signal a camera or session failure so the screen can offer a fallback.
   private fun emitError() {
     val payload = mapOf(
       "tracking" to "stopped",

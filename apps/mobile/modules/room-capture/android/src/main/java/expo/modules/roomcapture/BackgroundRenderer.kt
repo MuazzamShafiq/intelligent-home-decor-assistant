@@ -23,6 +23,7 @@ class BackgroundRenderer {
   private val quadCoords: FloatBuffer = floatBuffer(floatArrayOf(-1f, -1f, 1f, -1f, -1f, 1f, 1f, 1f))
   private val texCoords: FloatBuffer = floatBuffer(FloatArray(8))
 
+  // [Room scanning] Prepare the external camera texture and shader program on the OpenGL thread.
   fun createOnGlThread() {
     val tex = IntArray(1)
     GLES20.glGenTextures(1, tex, 0)
@@ -42,6 +43,8 @@ class BackgroundRenderer {
     texCoordAttrib = GLES20.glGetAttribLocation(program, "a_TexCoord")
   }
 
+  // [Room scanning] Remap texture coordinates after display rotation so the camera feed stays aligned with the
+  // aiming overlay.
   fun draw(frame: Frame) {
     if (frame.hasDisplayGeometryChanged()) {
       quadCoords.position(0)

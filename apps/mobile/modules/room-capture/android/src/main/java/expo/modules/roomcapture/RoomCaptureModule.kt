@@ -7,8 +7,10 @@ import expo.modules.kotlin.modules.ModuleDefinition
 
 class RoomCaptureModule : Module() {
   private var picker: expo.modules.kotlin.Promise? = null
+  // [Native bridge] Register RoomCapture in Expo so TypeScript can call Kotlin and subscribe to camera updates.
   override fun definition() = ModuleDefinition {
     Name("RoomCapture")
+    // [Photo matching] Launch Android's image picker and keep its promise until the activity returns.
     AsyncFunction("pickFurniture") { promise: expo.modules.kotlin.Promise ->
       val activity = appContext.currentActivity
       if (activity == null || picker != null) promise.reject("BUSY","Picker unavailable",null)
@@ -26,6 +28,8 @@ class RoomCaptureModule : Module() {
         }
       }
     }.runOnQueue(Queues.MAIN)
+    // [Photo matching] Decode a reduced bitmap off the UI thread and send only the extracted aspect ratio and
+    // color back to the editor.
     OnActivityResult { activity, result ->
       if (result.requestCode == 4871) {
         val pending = picker
@@ -48,6 +52,7 @@ class RoomCaptureModule : Module() {
         }.start()
       }
     }
+    // [Scan guidance] Play different tones for a successful corner and a tracking warning.
     AsyncFunction("sound") { warning: Boolean ->
       val tone = android.media.ToneGenerator(android.media.AudioManager.STREAM_MUSIC, 40)
       tone.startTone(if (warning) android.media.ToneGenerator.TONE_PROP_NACK else android.media.ToneGenerator.TONE_PROP_ACK, 120)
@@ -55,6 +60,8 @@ class RoomCaptureModule : Module() {
       true
     }
 
+    // [Room scanning] Translate the phone's ARCore support and installation status into the states expected by
+    // CaptureScreen.
     /** "ready", "needs_install", "unsupported" or "checking" (try again shortly). */
     AsyncFunction("checkAvailability") {
       val ctx = appContext.reactContext ?: return@AsyncFunction "unsupported"
@@ -67,7 +74,7 @@ class RoomCaptureModule : Module() {
       }
     }
 
-    /** Opens the Play Store page for Google Play Services for AR if needed. */
+    /** [Room scanning] Request Google Play Services for AR through the foreground activity. */
     AsyncFunction("requestInstall") {
       val activity = appContext.currentActivity ?: return@AsyncFunction "no_activity"
       when (ArCoreApk.getInstance().requestInstall(activity, true)) {
@@ -79,6 +86,8 @@ class RoomCaptureModule : Module() {
     OnActivityEntersForeground { RoomCaptureView.resumeAll() }
     OnActivityEntersBackground { RoomCaptureView.pauseAll() }
 
+    // [Native bridge] Bind the ceiling option, frame event and corner commands to the specific camera view on
+    // screen.
     View(RoomCaptureView::class) {
       Events("onFrameState")
       Prop("ceiling") { view: RoomCaptureView, enabled: Boolean -> view.ceiling = enabled }

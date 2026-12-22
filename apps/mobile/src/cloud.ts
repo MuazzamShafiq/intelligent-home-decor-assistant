@@ -11,6 +11,8 @@ import type { Db } from '@decor/cloud';
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const key = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
 
+// [Authentication] Persist the Supabase session in AsyncStorage so the phone can return as the same project
+// owner.
 function client(url?: string, key?: string): Db | null {
   return url && key
     ? createClient(url, key, {
@@ -30,10 +32,13 @@ function applyViewer(viewer: Viewer) {
   WEB_URL = viewer.site;
   db = viewer.cloud ? client(viewer.cloud.url, viewer.cloud.key) : client(url, key);
 }
+// [Local storage] Restore the paired website and its optional cloud client on startup.
 export async function loadViewer() {
   const raw = await AsyncStorage.getItem(storageKey);
   if (raw) applyViewer(JSON.parse(raw));
 }
+// [Cloud sync] Read the website's public settings from /api/config and prevent switching backends while linked
+// rooms exist.
 export async function pairViewer(input: string, linked: boolean) {
   const parsed = new URL(input.trim());
   if (parsed.protocol !== 'https:' || parsed.username || parsed.password) throw Error('Use an HTTPS viewer address');
@@ -48,6 +53,7 @@ export async function pairViewer(input: string, linked: boolean) {
   await AsyncStorage.setItem(storageKey, JSON.stringify(viewer));
 }
 
+// [Cloud sync] Pair on the first upload if the installation lacks a configured client.
 /** Fresh APKs have no .env. Resolve the public client on demand, before uploading. */
 export async function sharingClient(): Promise<Db> {
   if (!db) await pairViewer(WEB_URL, false);

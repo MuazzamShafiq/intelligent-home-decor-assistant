@@ -1,3 +1,4 @@
+/* [Home screen] Leave bottom space for the device inset below the last home page action. */
 .home {
   padding: 10px 0 max(50px, env(safe-area-inset-bottom));
   display: grid;
@@ -144,6 +145,7 @@
     margin-block: 18px 22px;
   }
 }
+/* [UI design] Stack the landing page introduction and illustration on phone screens. */
 @media (max-width: 740px) {
   .home {
     padding-top: 2px;

@@ -13,6 +13,7 @@ export interface RectRoomOptions {
 }
 
 /**
+ * [Manual room] Build the floor polygon from metre inputs and add default openings only where they fit.
  * A rectangular room `width` × `length`, corner at the origin.
  * Wall 0 runs along +X at z = 0, wall 1 along +Z at x = width,
  * wall 2 back along -X at z = length, wall 3 back along -Z at x = 0.
@@ -31,7 +32,7 @@ export function rectRoom(width: number, length: number, height = 2.9, opts: Rect
 }
 
 /**
- * Tape-measure correction. Stretches the room along the direction of wall
+ * [Wall editing] Tape-measure correction. Stretches the room along the direction of wall
  * `wallIndex` so that wall becomes `newLength` long. Walls parallel to it
  * stretch by the same ratio and walls at right angles keep their length,
  * which is what happens when one dimension of a scan is off.
@@ -76,6 +77,8 @@ export function rescaleWall(
 }
 
 /**
+ * [Wall editing] Single-wall mode preserves adjacent lengths and rejects crossed edges or a reversal of polygon
+ * orientation.
  * Move one endpoint to the intersection of two circles: the requested
  * length from the fixed end, and the original length from the next corner.
  * Try either endpoint and keep the smallest valid displacement.
@@ -115,7 +118,7 @@ export function editOneWall(room: Room, index: number, metres: number): Room | n
   return best;
 }
 
-/** Change the ceiling height (from a tape measurement). */
+/** [Ceiling height] Keep a manually entered height between 1.8 and 6 metres. */
 export function setRoomHeight(room: Room, height: number): Room {
   return { ...room, height: Math.max(1.8, Math.min(6, height)) };
 }

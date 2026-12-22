@@ -68,6 +68,8 @@ interface Props {
   onToggleLang(): void;
 }
 
+// [App navigation] The editor owns selection, tool panels and project history. DesignCanvas draws the current
+// state.
 export function EditorScreen({ initial, lang, prefs, onPrefs, onChange, onLinkChange, onBack, onToggleLang }: Props) {
   const [history, setHistory] = useState<History<Project>>(() => createHistory(initial));
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -77,16 +79,20 @@ export function EditorScreen({ initial, lang, prefs, onPrefs, onChange, onLinkCh
   const [lighting, setLighting] = useState<'morning' | 'day' | 'dusk'>('day');
   const [more, setMore] = useState(false);
   const simple = prefs.simple && !more;
+  // [Accessibility] Simple mode limits the toolbar to furniture, measurements and sharing.
   const tools = PANELS.filter((p) => !simple || ['furniture', 'measure', 'share'].includes(p));
   const [finishType, setFinishType] = useState<'walls' | 'floor'>('walls');
   const keyboard = useKeyboard();
   const [fabric, setFabric] = useState(false);
+  // [UI design] Fit equal-width catalog cards to the available width and the user's text size.
   const { width, fontScale } = useWindowDimensions();
   const columns = Math.max(2, Math.floor((width - 19) / (105 * Math.max(1, fontScale))));
   const cardWidth = (width - 28 - (columns - 1) * 9) / columns;
   const [editing, setEditing] = useState<number | null>(null);
   const tabLabel = (p: Panel) =>
     p === 'finishes' ? (ur ? 'رنگ' : 'Finishes') : p === 'openings' ? (ur ? 'دروازے' : 'Openings') : t(p, lang);
+  // [Furniture catalog] Rank choices before filtering by English or Urdu name, category, style or dimensions in
+  // centimetres.
   const entries = useMemo(
     () =>
       rankCatalog(CATALOG, prefs).filter((e) =>
@@ -110,6 +116,8 @@ export function EditorScreen({ initial, lang, prefs, onPrefs, onChange, onLinkCh
   const save = (p: Project) => onChange({ ...p, cloud: cloudRef.current });
 
   const project = useMemo(() => ({ ...history.present, cloud }), [history.present, cloud]);
+  // [Collision detection] Recheck the layout whenever the room or furniture changes. Both the banner and 3D
+  // highlights use these issues.
   const issues = useMemo(() => findIssues(project.room, project.items), [project.room, project.items]);
   const selected = project.items.find((i) => i.id === selectedId) ?? null;
   const selectedEntry = selected ? findEntry(selected.catalogId) : undefined;
@@ -120,12 +128,16 @@ export function EditorScreen({ initial, lang, prefs, onPrefs, onChange, onLinkCh
     return e ? name(e) : '?';
   };
 
+  // [Undo and redo] Timestamp each committed edit, push a history step and send the project back to App for
+  // autosave.
   const commit = (next: Project) => {
     const stamped = { ...next, updatedAt: Date.now() };
     setHistory((h) => pushHistory(h, stamped));
     save(stamped);
   };
 
+  // [Furniture placement] Apply rotation or material changes to the selected instance while preserving other
+  // copies.
   const updateSelected = (patch: Partial<(typeof project.items)[number]>) => {
     if (!selected) return;
     commit({ ...project, items: project.items.map((i) => (i.id === selected.id ? { ...i, ...patch } : i)) });
@@ -135,6 +147,8 @@ export function EditorScreen({ initial, lang, prefs, onPrefs, onChange, onLinkCh
   const onDragStart = () => {
     dragOrigin.current = project;
   };
+  // [Gesture controls] Preview movement without adding history entries. On release, save the result with the
+  // pre-drag state as its undo target.
   const onMoveItem = (id: string, x: number, z: number, final: boolean) => {
     const h = history;
     const items = h.present.items.map((i) => (i.id === id ? { ...i, x, z } : i));
@@ -145,6 +159,7 @@ export function EditorScreen({ initial, lang, prefs, onPrefs, onChange, onLinkCh
     }
     const moved = items.find((i) => i.id === id);
     if (!moved) return;
+    // [Wall snapping] Align the released piece before saving and learning its final room-relative position.
     const snapped = snapToWall(next.room, moved);
     next = { ...next, items: items.map((i) => (i.id === id ? snapped : i)), updatedAt: Date.now() };
     const origin = dragOrigin.current ?? h.present;
@@ -163,7 +178,8 @@ export function EditorScreen({ initial, lang, prefs, onPrefs, onChange, onLinkCh
       );
   };
 
-  // ----- Adding furniture via suggestions (predictive) -----
+  // [Photo matching] Within the chosen category, match width-to-height ratio first and then the nearest
+  // available RGB finish.
   const photoMatch = async (category: 'sofa' | 'chair' | 'wardrobe' | 'table') => {
     try {
       const photo = await RoomCapture?.pickFurniture();
@@ -181,6 +197,8 @@ export function EditorScreen({ initial, lang, prefs, onPrefs, onChange, onLinkCh
       Alert.alert(ur ? 'سادہ پس منظر والی تصویر منتخب کریں' : 'Choose a clear front view on a plain background.');
     }
   };
+  // [Photo matching] Ask for the furniture type so the search compares the image with a relevant subset of the
+  // catalog.
   const choosePhoto = () =>
     Alert.alert(
       ur ? 'تصویر سے ملتا جلتا ماڈل' : 'Match a photo to a 3D model',
@@ -206,6 +224,8 @@ export function EditorScreen({ initial, lang, prefs, onPrefs, onChange, onLinkCh
       ],
       { cancelable: true },
     );
+  // [Placement suggestions] Request up to three ranked positions for the chosen model and show their previews
+  // before committing.
   const startPlacing = (catalogId: string, photoFinish?: string) => {
     setSelectedId(null);
     setPlacing({
@@ -214,6 +234,8 @@ export function EditorScreen({ initial, lang, prefs, onPrefs, onChange, onLinkCh
       suggestions: suggestPlacements(project.room, project.items, catalogId, 3, prefs),
     });
   };
+  // [Furniture placement] Create the item at a suggested spot or the room centroid. A photo-derived finish
+  // takes priority over learned choices.
   const place = (s: Suggestion | null) => {
     if (!placing) return;
     const c = centroid(project.room.polygon);
@@ -236,6 +258,7 @@ export function EditorScreen({ initial, lang, prefs, onPrefs, onChange, onLinkCh
     setSelectedId(item.id);
   };
 
+  // [Furniture placement] Remove only the selected instance and record the change in style preference.
   const removeSelected = () => {
     if (!selected) return;
     commit({ ...project, items: project.items.filter((i) => i.id !== selected.id) });
@@ -243,6 +266,7 @@ export function EditorScreen({ initial, lang, prefs, onPrefs, onChange, onLinkCh
     setSelectedId(null);
   };
 
+  // [Cloud sync] Keep the share link separate from editable history so undo cannot restore an obsolete token.
   const setCloud = (next: Project['cloud']) => {
     cloudRef.current = next;
     setCloudState(next);
@@ -250,6 +274,8 @@ export function EditorScreen({ initial, lang, prefs, onPrefs, onChange, onLinkCh
     onLinkChange(next);
   };
 
+  // [Undo and redo] After stepping through history, clear tools tied to the previous selection and save the
+  // restored design.
   const stepHistory = (fn: typeof undo) => {
     setEditing(null);
     const h = fn(history);
@@ -259,7 +285,8 @@ export function EditorScreen({ initial, lang, prefs, onPrefs, onChange, onLinkCh
     save(h.present);
   };
 
-  // Clients' comments, shown as pins as soon as the editor opens.
+  // [Pinned comments] Poll every five seconds while the app is active. Also refresh on resume and ignore late
+  // responses after cleanup.
   useEffect(() => {
     const client = db;
     const id = cloud?.id;
@@ -290,6 +317,8 @@ export function EditorScreen({ initial, lang, prefs, onPrefs, onChange, onLinkCh
     };
   }, [cloud?.id]);
 
+  // [Pinned comments] Reuse the numbered markers for placement options while placing, then return them to
+  // client feedback.
   const pins = useMemo(
     () =>
       placing
@@ -303,6 +332,8 @@ export function EditorScreen({ initial, lang, prefs, onPrefs, onChange, onLinkCh
     [placing, comments, focusComment],
   );
 
+  // [Collision detection] Prioritize an opening conflict or an error over a warning when choosing the status
+  // message.
   // ----- Status banner: issues for the selected piece, else for the room -----
   const shown = selected ? issues.filter((i) => i.itemId === selected.id) : issues;
   const firstError = shown.find((i) => i.severity === 'error');
@@ -319,6 +350,7 @@ export function EditorScreen({ initial, lang, prefs, onPrefs, onChange, onLinkCh
     setEditing(null);
     setPanel(p);
   };
+  // [App navigation] Android Back dismisses the current tool or search before leaving the room.
   const leaveTool = () => {
     if (placing) setPlacing(null);
     else if (selected) setSelectedId(null);
@@ -335,6 +367,8 @@ export function EditorScreen({ initial, lang, prefs, onPrefs, onChange, onLinkCh
   const lightIcon: Glyph = lighting === 'day' ? 'sun' : lighting === 'dusk' ? 'moon' : 'dawn';
   const largePanel = !!selected || !!placing || panel === 'openings' || panel === 'measure' || panel === 'share';
 
+  // [3D rendering] Pass the layout, lighting, selection and overlays to the canvas as one consistent scene
+  // update.
   const viewState = useMemo(
     () => ({
       project,
@@ -630,6 +664,8 @@ export function EditorScreen({ initial, lang, prefs, onPrefs, onChange, onLinkCh
                 value={finishType === 'walls' ? project.wallPaint : project.floorFinish}
                 lang={lang}
                 onPick={(id) => {
+                  // [Colors and materials] Save wall paint or floor finish as a project property and remember
+                  // the chosen swatch.
                   commit({ ...project, [finishType === 'walls' ? 'wallPaint' : 'floorFinish']: id });
                   onPrefs(recordPreference(prefs, { type: 'finish', finishId: id }));
                 }}
@@ -687,6 +723,7 @@ function Separator() {
   return <View style={{ width: 9 }} />;
 }
 
+// [Accessibility] Each tool exposes a tab label and selection state to screen readers.
 function Tab({
   icon,
   label,
@@ -714,6 +751,7 @@ function Tab({
   );
 }
 
+// [Placement suggestions] Match the numbered placement buttons to the preview spots on the canvas.
 function PlacingPanel({
   lang,
   placing,
@@ -761,6 +799,8 @@ function PlacingPanel({
   );
 }
 
+// [Colors and materials] Display compatible swatches as a single-choice group for paint, flooring, furniture
+// finishes or fabric.
 function Swatches({
   title,
   ids,

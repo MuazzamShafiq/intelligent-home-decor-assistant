@@ -1,3 +1,5 @@
+// [Project data] Shared scene entry point for mobile, web and rendering. Follow each export to its
+// implementation.
 export * from './types';
 export * from './geometry';
 export * from './catalog';

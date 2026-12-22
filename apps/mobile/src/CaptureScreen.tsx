@@ -34,6 +34,8 @@ interface Props {
 type Phase = 'checking' | 'no-module' | 'unsupported' | 'needs-install' | 'no-permission' | 'scanning' | 'naming';
 
 /**
+ * [Room scanning] Coordinate the scan from device checks through floor or ceiling capture to naming the
+ * project.
  * Room capture: walk to each floor corner, put the aiming dot on it and tap
  * "Add corner". Tips adapt to what ARCore reports (too dark, too fast…),
  * with a short vibration when a problem appears.
@@ -58,6 +60,8 @@ export function CaptureScreen({ lang, prefs, onDone, onCancel, onTypeSizes }: Pr
     return true;
   });
 
+  // [Room scanning] Check ARCore availability before requesting camera permission. Each failure selects a
+  // recovery screen.
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -85,6 +89,7 @@ export function CaptureScreen({ lang, prefs, onDone, onCancel, onTypeSizes }: Pr
     };
   }, [lang, retry]);
 
+  // [Scan guidance] Pass native tracking and corner progress to the shared coaching rules.
   const coach = state
     ? coachFor({
         tracking: state.tracking,
@@ -95,7 +100,8 @@ export function CaptureScreen({ lang, prefs, onDone, onCancel, onTypeSizes }: Pr
       })
     : { key: 'coach_start' as const, problem: false };
 
-  // A short buzz when a new problem appears, so the tip isn't missed.
+  // [Scan guidance] Remember the last problem so repeated camera frames do not trigger repeated vibration or
+  // sound.
   useEffect(() => {
     const p = coach.problem ? coach.key : null;
     if (p && p !== lastProblem.current) {
@@ -105,6 +111,7 @@ export function CaptureScreen({ lang, prefs, onDone, onCancel, onTypeSizes }: Pr
     lastProblem.current = p;
   }, [coach.key, coach.problem, prefs.sound]);
 
+  // [Room scanning] Ask the native view to record the centre target and acknowledge a successful corner count.
   const addCorner = async () => {
     const n = (await view.current?.addCorner()) ?? -1;
     if (n > 0) {
@@ -113,12 +120,16 @@ export function CaptureScreen({ lang, prefs, onDone, onCancel, onTypeSizes }: Pr
     }
   };
 
+  // [Room scanning] Freeze the corner list and detected openings before moving to the naming form. A polygon
+  // needs three points.
   const finish = async () => {
     corners.current = (await view.current?.getCorners()) ?? [];
     setDetected(state?.openings ?? []);
     if (corners.current.length >= 3) setPhase('naming');
   };
 
+  // [Room scanning] Validate the entered ceiling height and normalize the captured outline with
+  // roomFromCorners.
   const create = () => {
     const h = Number(height);
     if (!(h >= 2 && h <= 6))
@@ -126,6 +137,8 @@ export function CaptureScreen({ lang, prefs, onDone, onCancel, onTypeSizes }: Pr
     try {
       const { room, squared } = roomFromCorners(corners.current, h);
       const count = room.polygon.length;
+      // [Opening detection] Only reuse openings if corner count survives cleanup. Reversing the polygon also
+      // reverses wall offsets.
       const reversed = signedArea(corners.current) < 0;
       if (count === corners.current.length)
         for (const o of detected) {
@@ -244,6 +257,8 @@ export function CaptureScreen({ lang, prefs, onDone, onCancel, onTypeSizes }: Pr
         ref={view}
         style={StyleSheet.absoluteFill}
         onFrameState={(e) => {
+          // [Native bridge] Update the aiming overlay from native frame events or leave scanning when the
+          // native view reports an error.
           if (e.nativeEvent.error) setPhase('unsupported');
           else setState(e.nativeEvent);
         }}
@@ -401,7 +416,7 @@ export function CaptureScreen({ lang, prefs, onDone, onCancel, onTypeSizes }: Pr
   );
 }
 
-/** Gives children the centre of the screen area, where the aiming dot is. */
+/** [Room scanning] Measure the overlay to locate the crosshair in screen coordinates. */
 function Center({ children }: { children(c: { x: number; y: number }): ReactNode }) {
   const [c, setC] = useState({ x: 0, y: 0 });
   return (
@@ -414,7 +429,7 @@ function Center({ children }: { children(c: { x: number; y: number }): ReactNode
   );
 }
 
-/** A straight line between two screen points, drawn as a rotated thin view. */
+/** [Measurements] Draw an edge between two projected points so it follows the camera as the user moves. */
 function Segment({ a, b, color, dashed }: { a: ScreenPoint; b: ScreenPoint; color: string; dashed?: boolean }) {
   if (!a.visible || !b.visible) return null;
   const len = Math.hypot(b.x - a.x, b.y - a.y);

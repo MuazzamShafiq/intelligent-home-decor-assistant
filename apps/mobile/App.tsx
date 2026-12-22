@@ -11,6 +11,8 @@ import { HomeScreen } from './src/HomeScreen';
 import { loadLang, loadPrefs, loadProjects, saveLang, savePrefs, saveProjects } from './src/storage';
 import { colors } from './src/ui';
 
+// [App navigation] The root chooses between HomeScreen, CaptureScreen and EditorScreen using the scan flag and
+// open project ID.
 export default function App() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [prefs, setPrefs] = useState<Preferences>(emptyPreferences());
@@ -21,6 +23,8 @@ export default function App() {
   const loaded = useRef(false);
   // In edge-to-edge mode Android can overlay the keyboard without resizing the window.
   const [keyboardTop, setKeyboardTop] = useState<number>();
+  // [Safe areas] Track the keyboard's upper edge so form actions stay above the Android navigation bar and
+  // keyboard.
   useEffect(() => {
     const show = Keyboard.addListener('keyboardDidShow', (e) => setKeyboardTop(e.endCoordinates.screenY));
     const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboardTop(undefined));
@@ -30,6 +34,7 @@ export default function App() {
     };
   }, []);
 
+  // [Local storage] Restore saved rooms, preferences, language and viewer settings before enabling autosave.
   useEffect(() => {
     Promise.all([
       loadProjects(),
@@ -44,27 +49,33 @@ export default function App() {
     });
   }, []);
 
-  // Save shortly after changes, not on every drag frame.
+  // [Local storage] Debounce project writes by 400 ms. Cancelling the previous timer combines rapid edits into
+  // one save.
   useEffect(() => {
     if (!loaded.current) return;
     const h = setTimeout(() => saveProjects(projects), 400);
     return () => clearTimeout(h);
   }, [projects]);
 
+  // [Personalization] Apply the new settings immediately and persist them for the next launch.
   const updatePrefs = (p: Preferences) => {
     setPrefs(p);
     savePrefs(p);
   };
+  // [English and Urdu] Save the language switch and let the root layout mirror its direction for Urdu.
   const toggleLang = () => {
     const l = lang === 'en' ? 'ur' : 'en';
     setLang(l);
     saveLang(l);
   };
+  // [Projects] Replace an existing room by ID or put a new one at the top of the home list.
   const upsert = (p: Project) =>
     setProjects((list) => (list.some((x) => x.id === p.id) ? list.map((x) => (x.id === p.id ? p : x)) : [p, ...list]));
 
   const open = openId ? projects.find((p) => p.id === openId) : undefined;
 
+  // [Safe areas] Use the bottom system inset when the keyboard is hidden. When typing, limit the root height
+  // instead.
   return (
     <SafeAreaProvider initialMetrics={initialWindowMetrics} style={styles.root}>
       <SafeAreaView
@@ -82,6 +93,8 @@ export default function App() {
               setTypeSizes((n) => n + 1);
             }}
             onDone={(p, squared) => {
+              // [Room scanning] Store the finished scan, count it for future guidance and open the new project
+              // in the editor.
               if (prefs.enabled) updatePrefs({ ...prefs, scans: (prefs.scans ?? 0) + 1 });
               upsert(p);
               setScanning(false);
@@ -121,7 +134,8 @@ export default function App() {
             }}
             openNewForm={typeSizes}
             onDelete={async (id) => {
-              // Deleting a project also deletes its shared copy and comments.
+              // [Projects] Delete the shared copy first. If the server cannot confirm deletion, keep the local
+              // room for a retry.
               const cloud = projects.find((p) => p.id === id)?.cloud;
               if (cloud) {
                 try {

@@ -4,12 +4,16 @@ import styles from "./home.module.css";
 import Link from "next/link";
 import { demoProject, encodeProject } from "@decor/scene";
 
-/** The demo design has random ids inside; cache it so the page prerenders once. */
+/**
+ * [Share links] Cache the demo link during prerendering because creating the sample project generates random
+ * IDs.
+ */
 async function demoLink() {
   "use cache";
   return `/view#${encodeProject(demoProject())}`;
 }
 
+// [Home screen] Offer the furnished example, shared room dialog and photo tools from the web landing page.
 export default async function Home() {
   const demo = await demoLink();
   return (

@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 };
 
 /**
- * The share page. The design itself is in the URL fragment (#...), which the
+ * [Share links] The share page. The design itself is in the URL fragment (#...), which the
  * browser never sends to the server, so this page is the same for everyone
  * and the viewer decodes the design on the client.
  */

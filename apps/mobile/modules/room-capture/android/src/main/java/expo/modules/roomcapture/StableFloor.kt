@@ -10,6 +10,8 @@ internal class StableFloor {
     timestamp = -1L
   }
 
+  // [Floor detection] Check six distinct frames. The newest and at least four others must lie within 2.5 cm of
+  // the median on each axis.
   fun accept(time: Long, point: FloatArray?): FloatArray? {
     if (point == null || point.any { !it.isFinite() }) {
       clear()
@@ -34,9 +36,11 @@ internal class StableFloor {
   }
 }
 
+// [Measurements] Ignore vertical tracking noise when calculating the horizontal distance between two corners.
 internal fun spanMetres(a: FloatArray, b: FloatArray): Double =
   Math.hypot((a[0] - b[0]).toDouble(), (a[2] - b[2]).toDouble())
 
+// [Floor detection] Permit an estimated hit only within 35 cm of a mapped boundary edge.
 // Distance to the closest point of any edge in the plane's local XZ coordinates.
 internal fun nearBoundary(x: Float, z: Float, polygon: FloatArray): Boolean {
   if (polygon.size < 6 || polygon.size % 2 != 0) return false

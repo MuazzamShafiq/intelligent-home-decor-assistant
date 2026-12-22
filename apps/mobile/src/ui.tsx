@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
+// [UI design] Shared mobile palette for surfaces, text, action buttons and status feedback.
 export const colors = {
   bg: '#F6F6F1',
   surface: '#FFFFFF',
@@ -68,6 +69,7 @@ const paths = {
   lock: 'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3',
 };
 export type Glyph = keyof typeof paths;
+// [UI design] Render a named vector icon at the size and color chosen by its parent control.
 export function Icon({ name, size = 21, color = colors.ink }: { name: Glyph; size?: number; color?: string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" accessible={false}>
@@ -94,6 +96,7 @@ interface ButtonProps {
   selected?: boolean;
   hint?: string;
 }
+// [Accessibility] Keep a spoken label and selection state even when compact mode hides the visible button text.
 export function Button({
   label,
   icon,
@@ -149,6 +152,7 @@ export function Row({
     </View>
   );
 }
+// [Accessibility] Connect each input to a label and announce validation errors through a live region.
 export function Field({ label, error, style, ...props }: TextInputProps & { label: string; error?: string }) {
   const [focused, setFocused] = useState(false);
   return (
@@ -177,12 +181,14 @@ export function Field({ label, error, style, ...props }: TextInputProps & { labe
   );
 }
 
+// [App navigation] Register the current screen's Android Back handler and remove it on cleanup.
 export function useBack(handler: () => boolean) {
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', handler);
     return () => sub.remove();
   }, [handler]);
 }
+// [Safe areas] Track keyboard visibility so screens can make room for typing.
 export function useKeyboard() {
   const [visible, setVisible] = useState(Keyboard.isVisible());
   useEffect(() => {
@@ -223,6 +229,7 @@ export const common = StyleSheet.create({
     borderColor: colors.line,
   },
 });
+// [UI design] Shared buttons use a minimum 48 by 48 touch target. Compact buttons keep the same target width.
 const styles = StyleSheet.create({
   btn: {
     minHeight: 48,

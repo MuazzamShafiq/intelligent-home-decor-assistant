@@ -8,6 +8,8 @@ export interface ScreenPoint {
   visible: boolean;
 }
 
+// [Native bridge] The Kotlin camera view sends these tracking, measurement and overlay fields through
+// onFrameState.
 export interface FrameState {
   surfaceType?: 'floor' | 'wall' | 'door' | 'window' | '';
   rectangle?: boolean;
@@ -27,6 +29,8 @@ export interface FrameState {
   error: string;
 }
 
+// [Native bridge] CaptureScreen calls these commands through the view ref. getCorners returns world coordinates
+// in metres.
 export interface RoomCaptureViewHandle {
   useRectangle(): Promise<number>;
   addCorner(): Promise<number>;
@@ -40,6 +44,7 @@ export interface RoomCaptureViewProps extends ViewProps {
   onFrameState?: (e: { nativeEvent: FrameState }) => void;
 }
 
+// [Native bridge] Module-level commands work independently of the mounted camera view.
 interface RoomCaptureModule {
   pickFurniture(): Promise<{aspect:number;red:number;green:number;blue:number} | null>;
   sound(warning: boolean): Promise<boolean>;
@@ -55,6 +60,8 @@ export const RoomCapture = requireOptionalNativeModule<RoomCaptureModule>('RoomC
 
 let NativeView: ComponentType<RoomCaptureViewProps & { ref?: Ref<RoomCaptureViewHandle> }> | null = null;
 
+// [Native bridge] Load the native view on demand and forward its ref so React can request a corner or undo a
+// tap.
 export const RoomCaptureView = forwardRef<RoomCaptureViewHandle, RoomCaptureViewProps>(function RoomCaptureView(props, ref) {
   if (!NativeView) NativeView = requireNativeView('RoomCapture');
   const V = NativeView;

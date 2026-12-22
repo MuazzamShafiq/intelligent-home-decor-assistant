@@ -31,11 +31,12 @@ interface Props {
 }
 
 /**
- * Sharing with clients and carpenters: share link (on/off), clients'
+ * [Share links] Sharing with clients and carpenters: share link (on/off), clients'
  * pinned comments, the carpenter sheet PDF and the AR preview.
  */
 export function SharePanel({ project, lang, onCloud, comments, onComments, onFocusComment }: Props) {
   const [busy, setBusy] = useState<string | null>(null);
+  // [UI design] Keep the busy indicator and error handling consistent across asynchronous share actions.
   const run = async (label: string, fn: () => Promise<void>) => {
     setBusy(label);
     try {
@@ -47,6 +48,8 @@ export function SharePanel({ project, lang, onCloud, comments, onComments, onFoc
     }
   };
 
+  // [Pinned comments] Refresh owner-visible comments by cloud project ID when requested or when the panel
+  // opens.
   const refresh = () =>
     run(t('refresh', lang), async () => {
       if (db && project.cloud) onComments(await listComments(db, project.cloud.id));
@@ -58,6 +61,8 @@ export function SharePanel({ project, lang, onCloud, comments, onComments, onFoc
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [project.cloud?.id]);
 
+  // [Cloud sync] Upload the latest project and enable sharing if needed before handing the token link to
+  // Android.
   const share = () =>
     run(t('share', lang), async () => {
       if (!isPublicHttps(WEB_URL)) throw Error(t('arNeedsSite', lang));
@@ -73,6 +78,8 @@ export function SharePanel({ project, lang, onCloud, comments, onComments, onFoc
       await Share.share({ message: `${project.name}\n${link}` });
     });
 
+  // [Share links] Send a self-contained snapshot. Later edits and cloud revocation cannot change a copy already
+  // sent.
   const shareCopy = () =>
     run(t('share', lang), async () => {
       if (!isPublicHttps(WEB_URL)) throw Error(t('arNeedsSite', lang));
@@ -80,6 +87,7 @@ export function SharePanel({ project, lang, onCloud, comments, onComments, onFoc
       await Share.share({ message: project.name + '\n' + link });
     });
 
+  // [Revoke access] Save the token returned by the server when switching shared access on or off.
   const toggleShare = () =>
     run(t('share', lang), async () => {
       if (!db || !project.cloud) return;
@@ -88,6 +96,7 @@ export function SharePanel({ project, lang, onCloud, comments, onComments, onFoc
       onCloud({ ...project.cloud, shareToken, shareEnabled: enabled });
     });
 
+  // [Carpenter sheet] Convert the bilingual HTML to a PDF on the device and open the system share dialog.
   const sheet = () =>
     run(t('carpenterSheet', lang), async () => {
       // Android's WebView shapes Urdu text correctly when printing to PDF.
@@ -97,6 +106,7 @@ export function SharePanel({ project, lang, onCloud, comments, onComments, onFoc
       }
     });
 
+  // [AR preview] Send an encoded design to Google Scene Viewer through the deployed model endpoint.
   const ar = () =>
     run(t('arPreview', lang), async () => {
       if (!isPublicHttps(WEB_URL)) {

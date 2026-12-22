@@ -3,7 +3,8 @@ import { timingSafeEqual } from 'node:crypto';
 const endpoint = 'https://api.meshy.ai/openapi/v1/image-to-3d';
 const fail = (error: string, status: number) => Response.json({ error }, { status });
 
-// Only callers with the deployment's private access code may spend credits.
+// [Photo to 3D] Check server configuration and the access code before allowing a request that could spend Meshy
+// credits.
 export async function POST(req: Request) {
   const key = process.env.MESHY_API_KEY;
   const code = process.env.MODEL_ACCESS_CODE;
@@ -22,6 +23,7 @@ export async function POST(req: Request) {
     return fail('Choose a smaller JPEG photo.',400);
   }
   try {
+    // [Photo to 3D] Submit a JPEG once or poll an existing job by ID. The provider API key stays on the server.
     const res = await fetch(id ? endpoint + '/' + id : endpoint, {
       method: id ? 'GET' : 'POST', cache: 'no-store', signal: AbortSignal.timeout(25000),
       headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },

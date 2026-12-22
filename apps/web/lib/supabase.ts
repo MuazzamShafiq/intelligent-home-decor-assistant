@@ -8,6 +8,8 @@ import type { Db } from "@decor/cloud";
  */
 let client: Db | null | undefined;
 
+// [Cloud sync] Reuse the browser's public Supabase client for token-based requests without persisting an owner
+// session.
 export function getDb(): Db | null {
   if (client !== undefined) return client;
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;

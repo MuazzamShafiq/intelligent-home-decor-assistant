@@ -1,4 +1,6 @@
 -- Run on an isolated test database after the migrations, with at least one test user.
+-- [Revoke access] Check the old and replacement tokens after disabling and re-enabling sharing, then roll back
+-- the test data.
 begin;
 do $$
 declare

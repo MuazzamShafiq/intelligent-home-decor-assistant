@@ -17,6 +17,7 @@ android {
   }
 }
 
+// [Native bridge] Link the Expo camera module against the Android ARCore SDK used by RoomCaptureView.
 dependencies {
   // Google Play Services for AR. Declared optional in the manifest, so the
   // app still installs on phones without ARCore (capture is then disabled).

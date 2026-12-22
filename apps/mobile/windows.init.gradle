@@ -3,6 +3,8 @@
 // Override the short, checkout-specific scratch directory with -PdecorCxxDir=...
 allprojects { p ->
     if (File.separator == '\\') {
+        // [Build and setup] Shorten native build paths on Windows by giving each checkout its own CMake staging
+        // directory.
         p.plugins.withId('com.android.application') {
             def key = Integer.toHexString(p.rootDir.absolutePath.hashCode())
             def scratch = new File(p.rootDir.toPath().root.toFile(), "tmp/decor-${key}")

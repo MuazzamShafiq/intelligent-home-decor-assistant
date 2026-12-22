@@ -20,13 +20,18 @@ export interface Loaded {
 
 export class SourceError extends Error {}
 
-/** Short stable hash of the link, used to keep each design's comments apart. */
+/**
+ * [Local storage] Derive a short key from the encoded snapshot to keep different designs' local comments
+ * separate.
+ */
 function hashKey(s: string): string {
   let h = 5381;
   for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
   return (h >>> 0).toString(36);
 }
 
+// [Share links] Return the same project and comment interface for browser-only snapshots and Supabase token
+// links.
 export async function loadSource(src: DesignSource): Promise<Loaded> {
   if (src.kind === "link") {
     if (!src.encoded) throw new SourceError("This link has no design in it. Ask your designer to share it again.");
@@ -52,6 +57,8 @@ export async function loadSource(src: DesignSource): Promise<Loaded> {
     };
   }
 
+  // [Pinned comments] Load the shared design and comments together. Route new feedback through the
+  // token-checked database function.
   const db = getDb();
   if (!db) throw new SourceError("This site isn’t connected to its database yet. Ask your designer for a new link.");
   const [project, comments] = await Promise.all([getSharedProject(db, src.token), listSharedComments(db, src.token)]);

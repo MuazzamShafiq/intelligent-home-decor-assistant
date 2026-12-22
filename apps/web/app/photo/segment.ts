@@ -1,5 +1,6 @@
 type Runtime = typeof import('onnxruntime-web');
 const weights = 'https://huggingface.co/Xenova/segformer-b0-finetuned-ade-512-512/resolve/d3e5499fa8701ff0453ca940a8dfeae39b2f1504/onnx/model_quantized.onnx';
+// [Room segmentation] Map supported model classes to the names and colors used in the overlay legend.
 const labels: Record<number, [string, string]> = {
   0: ['Wall', '#f29b54'], 3: ['Floor', '#43cfa9'], 5: ['Ceiling', '#b9b3ff'],
   7: ['Bed', '#dd5886'], 8: ['Window', '#51acff'], 10: ['Cabinet', '#cc80ed'],
@@ -7,6 +8,8 @@ const labels: Record<number, [string, string]> = {
   23: ['Sofa', '#fe8a9d'], 28: ['Rug', '#7097dc'], 35: ['Wardrobe', '#bf884b']
 };
 
+// [Room segmentation] Load ONNX Runtime Web and download the quantized SegFormer weights for browser inference
+// with WebAssembly.
 async function load() {
   await new Promise<void>((resolve, reject) => {
     const script = document.createElement('script');
@@ -26,6 +29,7 @@ async function load() {
 }
 let model: ReturnType<typeof load> | undefined;
 
+// [Room segmentation] Reuse a model session and resize the photo to the 512 by 512 input expected by SegFormer.
 export async function segment(source: HTMLCanvasElement, output: HTMLCanvasElement) {
   model ??= load().catch(e => { model = undefined; throw e; });
   const { ort, session } = await model;
@@ -35,6 +39,8 @@ export async function segment(source: HTMLCanvasElement, output: HTMLCanvasEleme
   ctx.drawImage(source, 0, 0, 512, 512);
   const pixels = ctx.getImageData(0, 0, 512, 512).data;
   const size = 512 * 512;
+  // [Room segmentation] Normalize each RGB channel and store the three planes consecutively for the input
+  // tensor.
   const data = new Float32Array(3 * size);
   const mean = [.485, .456, .406], std = [.229, .224, .225];
   for (let c = 0; c < 3; c++) for (let i = 0; i < size; i++)
@@ -47,6 +53,8 @@ export async function segment(source: HTMLCanvasElement, output: HTMLCanvasEleme
   const counts = new Map<number, number>();
   input.width = w;
   input.height = h;
+  // [Room segmentation] Pick the highest scoring class per pixel. Unsupported labels stay transparent and
+  // totals use the entire output grid.
   const mask = ctx.createImageData(w,h);
   for (let i = 0; i < w*h; i++) {
     let best = 0;

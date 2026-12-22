@@ -1,5 +1,7 @@
 package expo.modules.roomcapture
 
+// [Floor detection] Test stability, duplicate timestamps, sudden jumps, distance units and edge tolerance using
+// synthetic points.
 fun main() {
   val filter = StableFloor()
   val start = floatArrayOf(0f, 0f, 0f)

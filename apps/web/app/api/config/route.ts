@@ -1,4 +1,5 @@
-// Only public client settings. The mobile app can pair with the same viewer after installation.
+// [Cloud sync] Mobile pairing reads this public configuration. A missing Supabase URL or public key leaves
+// cloud support off.
 export function GET() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;

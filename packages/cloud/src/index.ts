@@ -8,7 +8,7 @@ import type { PinComment, Project } from '@decor/scene';
  */
 export type Db = SupabaseClient;
 
-/** Designers sign in anonymously for the MVP; the session stays on the phone. */
+/** [Authentication] Reuse the phone's Supabase session or sign in anonymously to obtain an owner identity. */
 export async function ensureSession(db: Db): Promise<void> {
   const { data } = await db.auth.getSession();
   if (data.session) return;
@@ -16,13 +16,19 @@ export async function ensureSession(db: Db): Promise<void> {
   if (error) throw error;
 }
 
-/** What gets stored: the design without local bookkeeping. */
+/**
+ * [Cloud sync] Omit the local cloud reference from the design JSON because the database already stores those
+ * fields.
+ */
 function payload(p: Project) {
   const { cloud: _cloud, ...rest } = p;
   return rest;
 }
 
-/** Upload (or update) a project. Returns its cloud id and share token. */
+/**
+ * [Cloud sync] Update the linked owner row or insert a new one if it no longer exists. Return the current
+ * sharing metadata.
+ */
 export async function pushProject(db: Db, p: Project): Promise<NonNullable<Project['cloud']>> {
   await ensureSession(db);
   if (p.cloud) {
@@ -45,7 +51,10 @@ export async function pushProject(db: Db, p: Project): Promise<NonNullable<Proje
   return { id: data.id, shareToken: data.share_token, shareEnabled: data.share_enabled };
 }
 
-/** Turn the share link off (clients then see "not found") or back on. */
+/**
+ * [Revoke access] Toggle access and read back the token because the database rotates it when sharing is
+ * disabled.
+ */
 export async function setShareEnabled(db: Db, cloudId: string, enabled: boolean): Promise<string> {
   await ensureSession(db);
   const { data, error } = await db.from('projects').update({ share_enabled: enabled }).eq('id', cloudId).select('share_token').single();
@@ -53,7 +62,7 @@ export async function setShareEnabled(db: Db, cloudId: string, enabled: boolean)
   return data.share_token;
 }
 
-/** Deleting a project deletes its comments too (proposal §7). */
+/** [Projects] Delete the owner's project row. The database cascades this deletion to the project's comments. */
 export async function deleteCloudProject(db: Db, cloudId: string): Promise<void> {
   await ensureSession(db);
   const { error } = await db.from('projects').delete().eq('id', cloudId).select('id').single();
@@ -69,6 +78,8 @@ interface CommentRow {
   created_at: string;
 }
 
+// [Pinned comments] Map database column names and timestamps into the PinComment format used by both
+// interfaces.
 const toComment = (r: CommentRow): PinComment => ({
   id: r.id,
   author: r.author,
@@ -78,7 +89,7 @@ const toComment = (r: CommentRow): PinComment => ({
   createdAt: Date.parse(r.created_at),
 });
 
-/** The designer's view of comments on one of their projects. */
+/** [Pinned comments] Read the designer's comments by project ID under the owner's session, oldest first. */
 export async function listComments(db: Db, cloudId: string): Promise<PinComment[]> {
   await ensureSession(db);
   const { data, error } = await db
@@ -92,6 +103,8 @@ export async function listComments(db: Db, cloudId: string): Promise<PinComment[
 
 // ---------- Clients, through a share token (no account) ----------
 
+// [Share links] Fetch a design by token through get_shared_project. A missing or disabled link returns no
+// project.
 export async function getSharedProject(db: Db, token: string): Promise<Project | null> {
   const { data, error } = await db.rpc('get_shared_project', { p_token: token });
   if (error) throw error;
@@ -99,12 +112,16 @@ export async function getSharedProject(db: Db, token: string): Promise<Project |
   return row ? { ...row.data, name: row.name } : null;
 }
 
+// [Pinned comments] Request comments through list_shared_comments so the database checks sharing before
+// returning any rows.
 export async function listSharedComments(db: Db, token: string): Promise<PinComment[]> {
   const { data, error } = await db.rpc('list_shared_comments', { p_token: token });
   if (error) throw error;
   return (data as CommentRow[]).map(toComment);
 }
 
+// [Pinned comments] Submit the author, text, world point and optional item ID to add_shared_comment with the
+// visitor's token.
 export async function addSharedComment(db: Db, token: string, c: Omit<PinComment, 'id' | 'createdAt'>): Promise<PinComment> {
   const { data, error } = await db.rpc('add_shared_comment', {
     p_token: token,

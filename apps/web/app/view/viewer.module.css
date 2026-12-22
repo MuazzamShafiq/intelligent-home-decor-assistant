@@ -1,3 +1,4 @@
+/* [Safe areas] Leave room below the viewer controls for the mobile browser's bottom inset. */
 .page {
   height: 100dvh;
   display: flex;
@@ -41,6 +42,8 @@
   isolation: isolate;
   background: #ece7df;
 }
+/* [Gesture controls] Let the 3D stage handle touch movement directly so dragging a room does not scroll the
+ * page. */
 .stage {
   position: absolute;
   inset: 0;
@@ -318,6 +321,7 @@
   border-radius: 11px;
   box-shadow: inset 0 0 0 1px #0002;
 }
+/* [UI design] Stack details below the viewport and let the whole page scroll on smaller screens. */
 @media (max-width: 940px) {
   .page {
     height: auto;
@@ -410,6 +414,7 @@
 }
 
 /* Keep the camera controls outside the touch surface on portrait phones. */
+/* [Safe areas] Move the phone toolbar above the interactive stage and keep the gesture hint below it. */
 @media (max-width: 650px) {
   .room {
     height: clamp(410px, 57svh, 580px);

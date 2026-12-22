@@ -7,6 +7,7 @@ export const metadata: Metadata = {
   description: "View a room design in 3D and leave comments for your designer.",
 };
 
+// [Safe areas] Let the page fill the device viewport. The CSS applies the platform insets around controls.
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
@@ -14,6 +15,7 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
+// [App navigation] All Next.js routes share this document shell, the Manrope font and global styles.
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">

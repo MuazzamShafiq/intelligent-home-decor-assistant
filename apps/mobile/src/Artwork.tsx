@@ -1,7 +1,7 @@
 import Svg, { Circle, Ellipse, G, Path, Polygon, Rect } from 'react-native-svg';
 import { findEntry, getFinish, type Category, type Project } from '@decor/scene';
 
-/** Small room vignette for the scan action. */
+/** [Home screen] Draw the scalable room illustration for the scan action. */
 export function Lounge() {
   return (
     <Svg width="100%" height="100%" viewBox="0 0 176 160" accessible={false}>
@@ -35,6 +35,7 @@ export function Lounge() {
   );
 }
 
+// [Projects] Draw the saved room as a plan thumbnail using the project's geometry.
 export function FloorPlan({ project: p }: { project: Project }) {
   const points = p.room.polygon;
   const xs = points.map((v) => v.x),
@@ -102,7 +103,10 @@ export function FloorPlan({ project: p }: { project: Project }) {
   );
 }
 
-/** Category silhouettes use the actual catalogue fabric or finish. */
+/**
+ * [Furniture catalog] Use a category silhouette and finish color for the picker so every tile need not render
+ * a 3D scene.
+ */
 export function Piece({ category: c, color }: { category: Category; color: string }) {
   const seating = ['sofa', 'chair', 'diwan'].includes(c);
   const leg = '#583F32';

@@ -26,6 +26,7 @@ const icons = {
   back: "M20 12H4m7-7-7 7 7 7",
   menu: "M3 6h18M3 12h18M3 18h18",
 };
+// [UI design] Give shared web controls a consistent icon set with a configurable size.
 export function Icon({ name, size = 20 }: { name: keyof typeof icons; size?: number }) {
   return (
     <svg
@@ -44,6 +45,8 @@ export function Icon({ name, size = 20 }: { name: keyof typeof icons; size?: num
   );
 }
 
+// [App navigation] Render the brand, responsive navigation and help dialog, or the current page's custom
+// actions.
 export function Header({ page, children }: { page?: "home" | "photo"; children?: ReactNode }) {
   const info = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
@@ -134,6 +137,7 @@ export function Header({ page, children }: { page?: "home" | "photo"; children?:
   );
 }
 
+// [Share links] Parse pasted links and accept only the same site's cloud token or snapshot viewer routes.
 export function OpenLink() {
   const modal = useRef<HTMLDialogElement>(null);
   const [error, setError] = useState(false);
@@ -199,6 +203,7 @@ export function OpenLink() {
   );
 }
 
+// [Web viewer] Show loading progress or an error when a shared design cannot yet be displayed.
 export function Notice({ error }: { error?: string | null }) {
   return (
     <>

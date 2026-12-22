@@ -2,6 +2,7 @@ import { getEntry } from './catalog';
 import { makeId, rectRoom } from './room';
 import type { PlacedItem, Project, Room } from './types';
 
+// [Projects] Create the initial scene shared by manual entry and scanning.
 export function createProject(name: string, room: Room): Project {
   const now = Date.now();
   return {
@@ -16,12 +17,13 @@ export function createProject(name: string, room: Room): Project {
   };
 }
 
+// [Furniture placement] Give each instance its own ID so two copies of the same model can be edited separately.
 export function newItem(catalogId: string, x: number, z: number, rotation = 0): PlacedItem {
   const e = getEntry(catalogId);
   return { id: makeId('i'), catalogId, x, z, rotation, finish: e.defaultFinish, fabric: e.defaultFabric };
 }
 
-/** A furnished 4.5 m × 3.6 m drawing room, used as a demo and in tests. */
+/** [Projects] Use the furnished 4.5 by 3.6 metre drawing room for the demo and repeatable test cases. */
 export function demoProject(): Project {
   const p = createProject('Demo drawing room', rectRoom(4.5, 3.6, 2.9));
   p.id = 'demo';
@@ -98,6 +100,7 @@ function fromBase64url(s: string): number[] {
 
 const mm = (n: number) => Math.round(n * 1000) / 1000;
 
+// [Share links] Save a compact versioned snapshot in URL-safe Base64. Anyone with the link can read this copy.
 export function encodeProject(p: Project): string {
   const compact = {
     v: 1,
@@ -114,6 +117,7 @@ export function encodeProject(p: Project): string {
   return base64url(utf8Encode(JSON.stringify(compact)));
 }
 
+// [Share links] Rebuild the snapshot with fresh local IDs after checking the format version.
 export function decodeProject(s: string, id = 'shared'): Project {
   const c = JSON.parse(utf8Decode(fromBase64url(s)));
   if (c.v !== 1) throw new Error('Unsupported share link version');

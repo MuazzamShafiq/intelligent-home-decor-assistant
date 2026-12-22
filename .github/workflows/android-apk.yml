@@ -7,6 +7,8 @@ permissions:
   contents: read
 
 jobs:
+  # [Build and setup] A manual GitHub Actions run generates the Android project, verifies the APK signature and
+  # checks the bundled JavaScript.
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -45,6 +47,7 @@ jobs:
           if-no-files-found: error
           overwrite: true
 
+  # [Build and setup] Publish the verified APK from the build job using a unique tag for this run.
   release:
     needs: build
     runs-on: ubuntu-latest

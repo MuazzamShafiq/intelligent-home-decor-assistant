@@ -44,6 +44,7 @@ function touchDistance(e: GestureResponderEvent) {
 }
 
 /**
+ * [3D rendering] Connect the phone's Expo GL surface and touch events to the shared Three.js DesignView.
  * The 3D view on the phone: expo-gl surface + shared DesignView, with touch
  * gestures — one finger on a piece drags it across the floor, one finger on
  * empty space orbits, two fingers pinch to zoom and move to pan.
@@ -67,6 +68,8 @@ export const DesignCanvas = forwardRef<DesignCanvasHandle, Props>(function Desig
   pinsRef.current = pins;
   const frame = useRef<number | null>(null);
 
+  // [Measurements] Project measurements and numbered pins into screen coordinates after the camera or scene
+  // changes.
   const refreshLabels = () => {
     const v = viewRef.current;
     if (!v) return;
@@ -74,6 +77,7 @@ export const DesignCanvas = forwardRef<DesignCanvasHandle, Props>(function Desig
     setPinPos(pinsRef.current.map((p) => ({ ...p, ...v.toScreen(p.point) })));
   };
 
+  // [Camera controls] Expose top view and camera reset to the editor toolbar, then realign the labels.
   useImperativeHandle(ref, () => ({
     resetCamera() {
       viewRef.current?.resetCamera();
@@ -90,6 +94,7 @@ export const DesignCanvas = forwardRef<DesignCanvasHandle, Props>(function Desig
     refreshLabels();
   }, [state, pins]);
 
+  // [3D rendering] Stop animation and release Three.js resources when the canvas unmounts.
   useEffect(
     () => () => {
       if (frame.current !== null) cancelAnimationFrame(frame.current);
@@ -115,6 +120,8 @@ export const DesignCanvas = forwardRef<DesignCanvasHandle, Props>(function Desig
     view.setSize(known ? w : gl.drawingBufferWidth / PixelRatio.get(), known ? h : gl.drawingBufferHeight / PixelRatio.get());
   };
 
+  // [3D rendering] Draw each scene frame into Expo GL. With shadows off, skip closely spaced frames to reduce
+  // work.
   const onContextCreate = (gl: ExpoWebGLRenderingContext) => {
     const renderer = createExpoRenderer(gl);
     rendererRef.current = renderer;
@@ -146,6 +153,7 @@ export const DesignCanvas = forwardRef<DesignCanvasHandle, Props>(function Desig
     refreshLabels();
   };
 
+  // [Gesture controls] Start a drag only on the selected piece. Other touches may become a tap, orbit or pinch.
   const responder = useMemo(
     () =>
       PanResponder.create({
@@ -170,6 +178,8 @@ export const DesignCanvas = forwardRef<DesignCanvasHandle, Props>(function Desig
           }
           gesture.current = { mode: 'orbit', lastX: x, lastY: y, moved: 0, tapItem: id };
         },
+        // [Gesture controls] Two fingers change zoom and pan. A single drag preserves the offset between the
+        // finger and the piece centre.
         onPanResponderMove: (e, g) => {
           const view = viewRef.current;
           if (!view) return;
@@ -204,6 +214,8 @@ export const DesignCanvas = forwardRef<DesignCanvasHandle, Props>(function Desig
             refreshLabels();
           }
         },
+        // [Gesture controls] Release commits a drag or selects the tapped item if movement stayed below the tap
+        // threshold.
         onPanResponderRelease: () => {
           const cur = gesture.current;
           if (cur.mode === 'drag') {

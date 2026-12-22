@@ -26,6 +26,8 @@ internal class SurfaceModel {
   var centre = ""
     private set
 
+  // [Room segmentation] Seed each sample from its nearest floor or wall intersection, including doors and
+  // windows already detected.
   fun infer(frame: Frame, image: Image, points: List<FloatArray>, floor: Float,
             opening: (Int,Float,Float)->Int) {
     centre = ""
@@ -78,6 +80,8 @@ internal class SurfaceModel {
       mean[k]=mean[k]/count[k]
       variance[k]=max(144.0,variance[k]/count[k]-mean[k]*mean[k])
     }
+    // [Room segmentation] Refine uncertain labels with neighbouring brightness distributions and report the
+    // centre surface to the scanner.
     seeds.copyInto(mask)
     val neighbours=intArrayOf(-width,-1,1,width)
     for (i in width until pixels-width) {

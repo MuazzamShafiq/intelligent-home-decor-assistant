@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { currentViewer } from "@decor/scene";
 import { useRef, useState, type ReactNode } from "react";
 
 const icons = {
@@ -137,7 +138,7 @@ export function Header({ page, children }: { page?: "home" | "photo"; children?:
   );
 }
 
-// [Share links] Parse pasted links and accept only the same site's cloud token or snapshot viewer routes.
+// [Share links] Accept the old official viewer on the replacement site. Always open the room locally.
 export function OpenLink() {
   const modal = useRef<HTMLDialogElement>(null);
   const [error, setError] = useState(false);
@@ -169,7 +170,7 @@ export function OpenLink() {
               const url = new URL(value, window.location.href);
               // Only navigate to known local viewer routes. Never follow a pasted external URL.
               if (
-                url.origin === location.origin &&
+                (url.origin === location.origin || currentViewer(url.origin) === location.origin) &&
                 (/^\/s\/[\w-]+$/.test(url.pathname) || (url.pathname === "/view" && url.hash.length > 1))
               ) {
                 window.location.assign(url.pathname + url.hash);
@@ -193,7 +194,7 @@ export function OpenLink() {
               aria-invalid={error}
             />
           </label>
-          {error && <p role="alert">Use a room link from this site containing /s/ or /view#.</p>}
+          {error && <p role="alert">Use a Home Décor room link containing /s/ or /view#.</p>}
           <button className="btn primary" type="submit">
             Open room <Icon name="arrow" />
           </button>

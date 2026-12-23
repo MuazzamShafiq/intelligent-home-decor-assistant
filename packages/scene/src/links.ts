@@ -3,6 +3,14 @@
  * `site` is where apps/web is deployed, e.g. "https://decor.example.com".
  */
 
+export const PRODUCTION_VIEWER = 'https://home-decor-assistant-nust.vercel.app';
+const PREVIOUS_VIEWER = 'https://decor-assistant-nust.vercel.app';
+
+// [Share links] Both official sites use the same Supabase project. Preserve any independently paired viewer.
+export function currentViewer(site: string): string {
+  return site === PREVIOUS_VIEWER || site === PREVIOUS_VIEWER + '/' ? PRODUCTION_VIEWER : site;
+}
+
 // [Share links] Cloud projects use a token path. A self-contained snapshot travels after the URL hash.
 export function shareLink(site: string, opts: { token?: string; encoded?: string }): string {
   const base = site.replace(/\/$/, '');

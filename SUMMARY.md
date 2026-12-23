@@ -12,7 +12,7 @@ Workflow .github/workflows/android-apk.yml pushed in 50ccb7c. Manual run 5113845
 
 ## Deployment update, 22 December 2026
 
-The [web viewer](https://decor-assistant-nust.vercel.app) is live and linked to Supabase. A disposable room verified anonymous ownership, browser RPCs, comment sync, server-side GLB generation and link revocation. The local Android and web environment files contain public client configuration and are ignored by Git.
+The [web viewer](https://home-decor-assistant-nust.vercel.app) is live and linked to Supabase. A disposable room verified anonymous ownership, browser RPCs, comment sync, server-side GLB generation and link revocation. The local Android and web environment files contain public client configuration and are ignored by Git.
 
 Main 5681d9f merged the updated editor and sharing changes. Production redeployed and verified all four new dressing tables and lamps in a shared room. Vercel upload uses apps/web as root with packages/* copied inside it and declared as npm workspaces in the uploaded web manifest. npm test passed 32 tests and npm run typecheck passed. A live website pin previously reached the creator through SharePanel’s listComments call. Next build the APK from main, use Settings → Sharing settings → Connect viewer and check Share → Refresh on Android. No phone attached.
 
@@ -76,7 +76,7 @@ Checks that pass today: 29 unit tests and the typecheck of all five packages. Th
 ### A. Must do, in this order
 
 1. **Run it on the S20 FE and fix what breaks.** The test checklist is in the README. The riskiest parts are 3D drawing speed (goal: about 30 frames per second), touch controls and the scanner.
-2. **Deploy the website on https (for example Vercel) and set its address in the app.** Until then, phone share links point to `localhost` and open nowhere else, and AR preview refuses to start.
+2. **Check the production viewer.** The default website is [Home Décor Assistant](https://home-decor-assistant-nust.vercel.app). Use a public HTTPS viewer for sharing and AR preview.
 3. **Create the Supabase project** and try the full loop: share, comment, see the comment in the app, turn the link off.
 4. **Measure scan accuracy** in 5 rooms against a tape. The goal is within about 2 cm per wall. We do not know yet whether corner tapping reaches that.
 5. **Do the user work the proposal promises.** None of it is in this repository yet:

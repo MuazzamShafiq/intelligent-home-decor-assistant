@@ -1,6 +1,7 @@
 import 'react-native-url-polyfill/auto';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
+import { currentViewer, PRODUCTION_VIEWER } from '@decor/scene';
 import type { Db } from '@decor/cloud';
 
 /**
@@ -23,13 +24,14 @@ function client(url?: string, key?: string): Db | null {
 export let db = client(url, key);
 
 /** Where apps/web is deployed. */
-export let WEB_URL = process.env.EXPO_PUBLIC_WEB_URL ?? 'https://decor-assistant-nust.vercel.app';
+export let WEB_URL = currentViewer(process.env.EXPO_PUBLIC_WEB_URL ?? PRODUCTION_VIEWER);
 const storageKey = 'decor.viewer.v1';
 type Viewer = { site: string; cloud?: { url: string; key: string } };
 let activeUrl = url;
 function applyViewer(viewer: Viewer) {
   activeUrl = viewer.cloud?.url ?? url;
-  WEB_URL = viewer.site;
+  // [Share links] Upgrade saved official addresses without replacing the owner's session or room tokens.
+  WEB_URL = currentViewer(viewer.site);
   db = viewer.cloud ? client(viewer.cloud.url, viewer.cloud.key) : client(url, key);
 }
 // [Local storage] Restore the paired website and its optional cloud client on startup.
@@ -42,7 +44,7 @@ export async function loadViewer() {
 export async function pairViewer(input: string, linked: boolean) {
   const parsed = new URL(input.trim());
   if (parsed.protocol !== 'https:' || parsed.username || parsed.password) throw Error('Use an HTTPS viewer address');
-  const site = parsed.origin;
+  const site = currentViewer(parsed.origin);
   const res = await fetch(site + '/api/config');
   if (!res.ok) throw Error('Viewer unavailable');
   const data = await res.json();

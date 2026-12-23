@@ -1,7 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { arModelUrl, isPublicHttps, sceneViewerIntent, sceneViewerUrl, shareLink } from '../src';
+import { arModelUrl, currentViewer, isPublicHttps, PRODUCTION_VIEWER, sceneViewerIntent, sceneViewerUrl, shareLink } from '../src';
 
 describe('links', () => {
+  // [Share links] An upgrade must keep the original room token and leave custom hosts unchanged.
+  it('moves only the previous official viewer to the new production address', () => {
+    const previous = 'https://decor-assistant-nust.vercel.app';
+    expect(currentViewer(previous)).toBe(PRODUCTION_VIEWER);
+    expect(shareLink(currentViewer(previous + '/'), { token: 'abc' })).toBe(
+      'https://home-decor-assistant-nust.vercel.app/s/abc',
+    );
+    for (const site of [PRODUCTION_VIEWER, 'https://custom.example', previous + '.example']) {
+      expect(currentViewer(site)).toBe(site);
+    }
+  });
+
   it('builds share links with a token or with the design inside', () => {
     expect(shareLink('https://x.app/', { token: 'abc' })).toBe('https://x.app/s/abc');
     expect(shareLink('https://x.app', { encoded: 'eyJ' })).toBe('https://x.app/view#eyJ');
